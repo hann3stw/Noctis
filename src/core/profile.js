@@ -10,6 +10,7 @@ const KEYS = [
   'atkMelee', 'atkRanged', 'atkMagic', 'healed', // attacks by the group of the weapon, health healed
   'raised', 'shadowsLost', 'revived', // the army: shadows raised, fallen, brought back
   'gatesCleared', 'stagesCleared', 'huntsSlain', 'outposts', 'chests', // content
+  'giantKills', 'places', // elites and bosses far above the hunter's level; places of interest found (world/places.js)
   'time', 'timeCamp', 'timeGate', 'timeAbyss', 'sprintTime', // seconds
 ];
 

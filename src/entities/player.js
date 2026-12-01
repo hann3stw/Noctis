@@ -270,6 +270,7 @@ export class Player {
     const mc = CONFIG.classes.list[this.game.mainClass]; // what the main class gives
     if (mc && mc.bonus) for (const k in mc.bonus) b[k] = (b[k] || 0) + mc.bonus[k];
     if (this.game.evo) this.game.evo.addBonus(b); // the spirits and the version of the class (core/evolution.js)
+    if (this.game.titles) this.game.titles.addBonus(b); // every earned title (core/titles.js)
     // mastery points (after the last level)
     const M = CONFIG.mastery.perPoint, ms = this.mastery.s;
     // effects of unique items

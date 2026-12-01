@@ -54,3 +54,14 @@ test('utility skills: learned once, no slot, rise in rarity by doing', () => {
   assert.equal(U.tier('traps'), 1);
   assert.deepEqual(new Utilities(g, U.serialize()).owned, ['stealth', 'traps']);
 });
+
+import { TITLES, TITLE_BONUS, Titles } from '../src/core/titles.js';
+
+test('every title has a bonus, ids fit the leaderboard, earned ones add up', () => {
+  for (const id in TITLES) { assert.ok(TITLE_BONUS[id], id); assert.match(id, /^[a-z0-9_]{1,24}$/); }
+  const T = new Titles({}, { earned: ['unbroken', 'apex_hunter', 'nope'] });
+  const b = { hp: 0 };
+  T.addBonus(b);
+  assert.equal(Math.round(b.hp * 100), 13);
+  assert.equal(b.damageTaken, -0.02);
+});

@@ -12,7 +12,8 @@ import { TAB_ICONS, SKILL_ICONS, SET_ICONS, SET_CSS } from './icons.js';
 import { gearIcon, WEAPON_ICONS } from './gearIcons.js';
 import { msToMidnight, today } from '../core/quests.js';
 import { msToMonday } from '../core/goals.js';
-import { TITLES } from '../core/titles.js';
+import { TITLES, TITLE_BONUS } from '../core/titles.js';
+import { titleStats } from '../core/evolution.js';
 import { runesOf } from '../core/runes.js';
 import { play } from '../core/sfx.js';
 import { skillOk } from '../core/classes.js';
@@ -738,8 +739,11 @@ export class Menu {
     const reroll = due ? `<div class="pa-reroll"><button class="ap-btn ghost" data-act="pathReroll"${Pa.canReroll() ? '' : ' disabled'}>${t('path.reroll', { n: fmt(Pa.rerollCost()) })}</button><small>${Pa.rerolled === Pa.stage() ? t('path.rerolled') : t('path.rerollHint')}</small></div>` : '';
     const titles = Object.keys(TITLES).filter((id) => this.game.titles.has(id)).map((id) => {
       const worn = this.game.titles.worn === id;
-      return `<button class="ttl${worn ? ' on' : ''}" data-act="titlePick" data-id="${id}" title="${t('title.' + id + '.how')}"><b>${t('title.' + id)}</b></button>`;
+      const bonus = describeOps({ add: {}, mul: {}, bonus: TITLE_BONUS[id] || {} }).join(' · ');
+      return `<button class="ttl${worn ? ' on' : ''}" data-act="titlePick" data-id="${id}" title="${t('title.' + id + '.how')}"><b>[${t('title.' + id)}]</b>${bonus ? `<small>${bonus}</small>` : ''}</button>`;
     }).join('');
+    // the evolution titles (core/evolution.js): stats on all five
+    const evoTitles = (this.game.evo ? this.game.evo.list : []).map((e) => `<span class="ttl evo${e.perfect ? ' on' : ''}"><b>[${t(e.perfect ? 'evo.titlePerfect' : 'evo.title', { rank: CONFIG.levels.rankNames[e.rank] })}]</b><small>${t('evo.titleStats', { n: fmt(titleStats(e.rank, e.perfect)) })}</small></span>`).join('');
     // a new skill from the last selection waits for its slot: the hunter picks which skill it replaces
     const rep = G.pendingReplace;
     if (rep && G.player.known.includes(rep) && !G.player.slots.includes(rep)) {
@@ -756,7 +760,7 @@ export class Menu {
       ${due ? newHtml : ''}
       ${due ? `<div class="pa-row pa-offer">${Pa.options().map((cls, i) => card(cls, i)).join('')}</div>${reroll}` : ''}${looseHtml}
       <div class="pa-sub">${t('path.yours')}</div><div class="pa-strip">${mine}</div>${info}${devHtml}${classBox}
-      ${titles ? `<div class="pa-sub">${t('title.heading')}</div><div class="ttl-list">${titles}</div>` : ''}</div>`;
+      ${titles || evoTitles ? `<div class="pa-sub">${t('title.heading')}</div><small class="mp-note">${t('title.bonusNote')}</small><div class="ttl-list">${evoTitles}${titles}</div>` : ''}</div>`;
   }
 
   // text of one reward of a daily quest

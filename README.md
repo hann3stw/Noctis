@@ -189,6 +189,12 @@ HTTPS (or localhost) for offline mode and installing.
   (`combat/skills.js` SHAPE: cones wider, lines wider and longer, areas bigger,
   self skills last longer). Perks at Rare and Ancient. Older mastery shows its
   rarity at once.
+- Titles like in the books (`core/titles.js` TITLE_BONUS): every earned title
+  gives its bonus, all at once; the worn one only shows on the leaderboards. New
+  titles: Forerunner of the New World, Slayer of the Mighty (an elite or boss
+  far above one's level), Prodigious Slayer, Flawless Ascendant (three perfect
+  evolutions), Walker of the Archipelago, Treasure Seeker, Keeper of Lore. The
+  Path tab lists them with the evolution titles.
 - Utility skills (`core/utilities.js`): passive, no slot. The last card of a
   selection can offer one (`paths.utilityChance`). They rise in rarity by doing
   what they are about, and from Rare on each opens more:

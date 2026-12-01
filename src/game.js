@@ -1277,6 +1277,7 @@ export class Game {
     if (src < 0) this.profile.hunterKills++; else this.profile.armyKills++;
     const E = this.enemies;
     if (E.tier[i] === 3) this.profile.bossKills++; else if (E.tier[i] >= 1) this.profile.eliteKills++;
+    if (E.tier[i] >= 1 && E.lvl[i] >= this.player.level * 1.25 + 5) this.profile.giantKills++; // a slayer of the mighty (core/titles.js)
     if (E.tier[i] === 3) this.aff.record('bossKill'); else if (E.tier[i] >= 1) this.aff.record('eliteKill');
     if (src >= 0) this.onArmyHit(src, true);
     const xp = E.xpv[i], tier = E.tier[i], zi = E.zone[i];
