@@ -92,9 +92,10 @@ export function buildFeatures(scene, world) {
       out.seal = seal;
     } else {
       // a portal on each shore (stepping in carries the hunter to the other one)
-      for (const [x, z, a] of [[c.ax, c.az, yaw], [c.bx, c.bz, yaw + Math.PI]]) {
-        // a few steps back from the water onto the land
-        const ex = x - Math.sin(a) * 10, ez = z - Math.cos(a) * 10;
+      const mc = m.crossings[ci];
+      for (const [e, a] of [[mc.ends[0], yaw], [mc.ends[1], yaw + Math.PI]]) {
+        // the ends lie on the main land of both islands (world/mapgen.js)
+        const ex = e.x, ez = e.z;
         const frame = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.45, 6, 20), new THREE.MeshLambertMaterial({ color: 0x3a3448, flatShading: true }));
         frame.position.set(ex, 2.8, ez);
         frame.rotation.y = a;

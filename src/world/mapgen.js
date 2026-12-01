@@ -100,6 +100,28 @@ class MinHeap {
   }
 }
 
+// Every cell one can walk to from the camp (4 neighbours, like the hunter: a diagonal squeeze blocks), the
+// portals of the crossings taken as jumps. 1 = reachable.
+export function reachable(m) {
+  const { W, H, kind } = m, out = new Uint8Array(W * H), q = [];
+  const cellAt = (p) => { const c = m.cellOf(p.x, p.z); return c.iz * W + c.ix; };
+  const jump = new Map();
+  for (const c of m.crossings) if (c.ends) { const a = cellAt(c.ends[0]), b = cellAt(c.ends[1]); jump.set(a, b); jump.set(b, a); }
+  const start = cellAt(m.camp);
+  out[start] = 1; q.push(start);
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h], ix = k % W;
+    const next = [k - 1, k + 1, k - W, k + W];
+    if (jump.has(k)) next.push(jump.get(k));
+    for (const n of next) {
+      if (n < 0 || n >= W * H || out[n] || !WALKABLE[kind[n]]) continue;
+      if ((n === k - 1 && ix === 0) || (n === k + 1 && ix === W - 1)) continue;
+      out[n] = 1; q.push(n);
+    }
+  }
+  return out;
+}
+
 // ---- the map -----------------------------------------------------------------------------
 export function generateMap(seed, P = MAP) {
   const rng = mulberry32(hashSeed(seed, 9100, 3));
@@ -388,7 +410,7 @@ export function generateMap(seed, P = MAP) {
     }
   };
   // only over the land of one island (and the start and end cells); gives up after a fixed amount of work
-  const astar = (sx, sz, tx, tz, isl) => {
+  const astar = (sx, sz, tx, tz, isl, cap = 400000) => {
     const s0 = cellOf(sx, sz), t0 = cellOf(tx, tz);
     const S = s0.iz * W + s0.ix, T = t0.iz * W + t0.ix;
     const g = new Float32Array(W * H).fill(Infinity), from = new Int32Array(W * H).fill(-1);
@@ -397,7 +419,7 @@ export function generateMap(seed, P = MAP) {
     g[S] = 0;
     const hfn = (k) => Math.hypot((k % W) - t0.ix, ((k / W) | 0) - t0.iz) * 1.3; // greedy: much faster, the paths still look natural
     let work = 0, found = false;
-    while (heap.size && work++ < 400000) {
+    while (heap.size && work++ < cap) {
       const k = heap.pop();
       if (k === T) { found = true; break; }
       const ix = k % W, iz = (k / W) | 0;
@@ -416,18 +438,62 @@ export function generateMap(seed, P = MAP) {
     return out;
   };
   const paths = [];
-  const road = (ax, az, bx, bz, isl) => {
-    const p = astar(ax, az, bx, bz, isl);
-    for (const k of p) if (kind[k] === LAND || kind[k] === CLIFF || kind[k] === LAKE) kind[k] = PATH;
+  const carve = (k) => { if (kind[k] === LAND || kind[k] === CLIFF || kind[k] === LAKE) kind[k] = PATH; };
+  const road = (ax, az, bx, bz, isl, cap) => {
+    const p = astar(ax, az, bx, bz, isl, cap);
+    for (let i = 0; i < p.length; i++) {
+      carve(p[i]);
+      // a diagonal step also opens one of the two cells beside it (a squeeze between two corners would block)
+      if (i > 0 && p[i] % W !== p[i - 1] % W && ((p[i] / W) | 0) !== ((p[i - 1] / W) | 0)) carve(((p[i] / W) | 0) * W + (p[i - 1] % W));
+    }
     paths.push(p);
   };
+  // the portal ends: on the main land of both islands, a little back from the crossing point
+  const snap = (x, z, isl) => {
+    const c0 = cellOf(x, z);
+    let best = -1, bd = Infinity;
+    for (let r = 0; r < 40 && best < 0; r++) {
+      for (let p = -r; p <= r; p++) for (let o = -r; o <= r; o++) {
+        if (Math.max(Math.abs(o), Math.abs(p)) !== r) continue;
+        const ix = c0.ix + o, iz = c0.iz + p, k = iz * W + ix;
+        if (ix < 0 || iz < 0 || ix >= W || iz >= H || island[k] !== isl || isletOf[k] || !WALKABLE[kind[k]] || kind[k] === BRIDGE) continue;
+        const d = o * o + p * p;
+        if (d < bd) { bd = d; best = k; }
+      }
+    }
+    return best < 0 ? { x, z } : { x: wx(best % W), z: wz((best / W) | 0) };
+  };
+  for (const c of crossings) {
+    if (c.type !== 'portal') continue;
+    const dx = c.bx - c.ax, dz = c.bz - c.az, L = Math.hypot(dx, dz) || 1;
+    c.ends = [snap(c.ax - (dx / L) * 12, c.az - (dz / L) * 12, c.from), snap(c.bx + (dx / L) * 12, c.bz + (dz / L) * 12, c.to)];
+  }
+  // where a crossing starts on its own island, and where it lands on the next one
+  const leave = (c) => (c.ends ? c.ends[0] : { x: c.ax, z: c.az });
+  const land = (c) => (c.ends ? c.ends[1] : { x: c.bx, z: c.bz });
   // every island: from its entry (camp or crossing) to its outposts and on to the next crossing
   islands.forEach((s, i) => {
-    const entry = i === 0 ? camp : { x: crossings[i - 1].bx, z: crossings[i - 1].bz };
+    const entry = i === 0 ? camp : land(crossings[i - 1]);
     s.entry = entry;
     for (const o of outposts.filter((o) => o.island === i)) road(entry.x, entry.z, o.x, o.z, i);
-    if (crossings[i]) road(entry.x, entry.z, crossings[i].ax, crossings[i].az, i);
+    if (crossings[i]) road(entry.x, entry.z, leave(crossings[i]).x, leave(crossings[i]).z, i);
   });
+
+  // everything that matters must be reachable from the camp: what is not gets a road without limits, and an
+  // outpost or gate site that still cannot be reached is dropped
+  const at = (p) => { const c0 = cellOf(p.x, p.z); return c0.iz * W + c0.ix; };
+  let reached = reachable({ W, H, kind, crossings, camp, cellOf });
+  const targets = (i) => [...outposts.filter((o) => o.island === i), ...gates.filter((g) => g.island === i), ...(crossings[i] ? [leave(crossings[i])] : [])];
+  let fixed = false;
+  islands.forEach((s, i) => {
+    for (const t of targets(i)) if (!reached[at(t)]) { road(s.entry.x, s.entry.z, t.x, t.z, i, 5e6); fixed = true; }
+  });
+  if (fixed) reached = reachable({ W, H, kind, crossings, camp, cellOf });
+  const keep = (p) => reached[at(p)] === 1;
+  const lost = outposts.length + gates.length;
+  outposts.splice(0, outposts.length, ...outposts.filter(keep));
+  gates.splice(0, gates.length, ...gates.filter(keep));
+  const unreached = lost - outposts.length - gates.length;
 
   // 9. depth: how far (walking) a cell is from where its island is entered, 0..1 inside every zone (the
   // enemies grow stronger the deeper one goes). Cells that cannot be reached get the middle.
@@ -458,5 +524,5 @@ export function generateMap(seed, P = MAP) {
   const area = new Float64Array(16);
   for (let k = 0; k < W * H; k++) if (zone[k] >= 0 && WALKABLE[kind[k]]) area[zone[k]] += C * C;
 
-  return { seed, W, H, C, x0, z0, x1: x0 + W * C, z1: z0 + H * C, kind, island, zone, height, coast, depth, area, isletOf, islets, islands, crossings, bridgeOf, camp, outposts, gates, pois, landmarks, rivers, paths };
+  return { cellOf, seed, W, H, C, x0, z0, x1: x0 + W * C, z1: z0 + H * C, kind, island, zone, height, coast, depth, area, isletOf, islets, islands, crossings, bridgeOf, unreached, camp, outposts, gates, pois, landmarks, rivers, paths };
 }

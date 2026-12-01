@@ -59,7 +59,7 @@ export class Loot {
         const poi = mine.length ? mine.pop() : null;
         const at = poi || world.randomInZone(zi, rng), x = at.x, z = at.z;
         const ck = world.cellIndex(x, z);
-        if (ck < 0 || M.zone[ck] !== zi || world.blockedAt(x, z) > 0.05) continue;
+        if (ck < 0 || M.zone[ck] !== zi || M.isletOf[ck] || world.blockedAt(x, z) > 0.05) continue;
         if (world.nearSafe(x, z, 4) || world.nearGate(x, z, 10)) continue;
         let ok = true;
         for (let k = 0; k < xs.length; k++) {

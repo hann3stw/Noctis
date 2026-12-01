@@ -199,7 +199,7 @@ export class Enemies {
         // anywhere on the zone's walkable land, not too close to its edge
         const { x: px, z: pz } = world.randomInZone(zi, rng);
         const ck = world.cellIndex(px, pz);
-        if (ck < 0 || world.map.zone[ck] !== zi || world.blockedAt(px, pz) > 0.05) continue;
+        if (ck < 0 || world.map.zone[ck] !== zi || world.map.isletOf[ck] || world.blockedAt(px, pz) > 0.05) continue; // (the small islands stay quiet)
         if (world.nearGate(px, pz, 30) || world.nearSafe(px, pz, 30)) continue;
         let ok = true;
         for (let p = first; p < this.packCount; p++) {

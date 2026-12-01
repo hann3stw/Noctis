@@ -36,3 +36,16 @@ test('every zone has land, levels rise with the depth', async () => {
   });
   for (let k = 0; k < m.W * m.H; k += 97) if (m.zone[k] >= 0) assert.ok(m.depth[k] >= 0 && m.depth[k] <= 1);
 });
+
+test('from the camp everything can be reached (bridges open, portals as jumps)', async () => {
+  const { reachable } = await import('../src/world/mapgen.js');
+  for (let seed = 100; seed < 125; seed++) {
+    const m = generateMap(seed), r = reachable(m);
+    const ok = (p) => r[m.cellOf(p.x, p.z).iz * m.W + m.cellOf(p.x, p.z).ix] === 1;
+    assert.equal(m.unreached, 0, 'seed ' + seed + ': nothing had to be dropped');
+    for (const o of m.outposts) assert.ok(ok(o), 'seed ' + seed + ': outpost reachable');
+    for (const g of m.gates) assert.ok(ok(g), 'seed ' + seed + ': gate site reachable');
+    m.islands.forEach((s, i) => assert.ok(ok(s.entry), 'seed ' + seed + ': island ' + i + ' reachable'));
+    for (const c of m.crossings) if (c.ends) for (const e of c.ends) assert.ok(ok(e), 'seed ' + seed + ': portal end on reachable land');
+  }
+});
