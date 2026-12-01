@@ -22,7 +22,7 @@ export const input = {
   keyX: 0,
   keyZ: 0,
 
-  sticks: [stick(), stick(), stick(), stick(), stick()], // attack, skill 1, skill 2, ultimate, skill 3
+  sticks: [stick(), stick(), stick(), stick(), stick(), stick()], // attack, skill 1, skill 2, ultimate, skill 3, skill 4
 
   // one-shot events, consumed by the game
   dodge: false,

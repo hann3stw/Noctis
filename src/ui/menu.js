@@ -299,6 +299,12 @@ export class Menu {
       this.selSkill = target.dataset.id;
     } else if (act === 'slot' && this.selSkill && !this.locked) {
       P.setSlot(Number(target.dataset.slot), this.selSkill);
+    } else if (act === 'replaceSlot' && this.game.pendingReplace) {
+      // a new skill from a selection goes straight into the slot the hunter picked (anywhere, not only in camp)
+      P.setSlot(Number(target.dataset.slot), this.game.pendingReplace);
+      this.game.pendingReplace = '';
+      this.game.hud.syncSkills();
+      this.game.save();
     } else if (act.startsWith('camp')) {
       campAct(this, act, target);
     }
@@ -732,6 +738,15 @@ export class Menu {
       const worn = this.game.titles.worn === id;
       return `<button class="ttl${worn ? ' on' : ''}" data-act="titlePick" data-id="${id}" title="${t('title.' + id + '.how')}"><b>${t('title.' + id)}</b></button>`;
     }).join('');
+    // a new skill from the last selection waits for its slot: the hunter picks which skill it replaces
+    const rep = G.pendingReplace;
+    if (rep && G.player.known.includes(rep) && !G.player.slots.includes(rep)) {
+      const P = G.player, ult = !!CONFIG.ultimates[rep], targets = ult ? [2] : P.openSlots();
+      const btns = targets.map((k) => `<button class="ap-btn gold" data-act="replaceSlot" data-slot="${k}">${P.slots[k] ? t('path.replaceWith', { name: t('skill.' + P.slots[k]) }) : t('skills.equipTo', { slot: t('skills.slot' + k) })}</button>`).join('');
+      return `<div class="path" data-scroll="path"><div class="pa-replace"><h3>${t('path.replaceTitle', { name: t('skill.' + rep) })}</h3>
+        <p>${ult ? t('path.replaceUlt', { name: t('skill.' + P.slots[2]) }) : t('path.replaceText')}</p><div class="pa-replace-btns">${btns}</div></div></div>`;
+    }
+    if (rep) G.pendingReplace = '';
     return `<div class="path" data-scroll="path">
       <div class="pa-top"><div class="pa-head">${this.game.mainClass ? `<i class="emb" data-c="${this.game.mainClass}"></i>` : ''}<b>${this.game.mainClass ? t('path.title', { class: t('mc.' + this.game.mainClass) }) : t('path.titleNone')}</b><small>${due ? t('path.dueText') : t('path.hint')}</small></div>
         <div class="pa-chips"><span>${t('path.chipSlots', { n: Pa.skillSlots() })}</span><span>${t('path.chipRunes', { n: Pa.runeSockets() })}</span><span>${t('path.chipPick', { d: Math.round(pb.damage * 100), h: Math.round(pb.hp * 100) })}</span></div>${respec}</div>
@@ -1071,8 +1086,8 @@ export class Menu {
     if (this.forgeOn && this.game.forge.open) return this.forge();
     const P = this.game.player;
     if (!this.selSkill) this.selSkill = P.slots[0] || P.known[0];
-    const third = this.game.path.skillSlots() >= 3;
-    const slots = (third ? [0, 1, 3, 2] : [0, 1, 2]).map((k) => {
+    const open = P.openSlots();
+    const slots = [...open, 2].map((k) => {
       const id = P.slots[k];
       if (!id) return `<div class="k-slot empty${k === 2 ? ' ult' : ''}"><i></i><div><small>${t('skills.slot' + k)}</small><b>${t('skills.none')}</b></div></div>`;
       const def = skillDef(id);
@@ -1099,7 +1114,7 @@ export class Menu {
       if (!known) {
         btns = `<p class="k-hint">${t('skills.findIt')}</p>`;
       } else {
-        const targets = ult ? [2] : third ? [0, 1, 3] : [0, 1];
+        const targets = ult ? [2] : open;
         btns = targets.map((k) => {
           const cur = P.slots[k];
           const here = cur === id;

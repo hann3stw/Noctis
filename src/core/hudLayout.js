@@ -6,14 +6,15 @@
 // the settings (settings.layout); they can never overlap and stay in the zone at the right of the screen.
 import { settings } from './settings.js';
 
-export const IDS = ['attack', 'dodge', 'skill0', 'skill1', 'skill2', 'ult', 'arise'];
-export const SELECTORS = { attack: '#btn-attack', dodge: '#btn-dodge', skill0: '#btn-skill0', skill1: '#btn-skill1', skill2: '#btn-skill2', ult: '#btn-ult', arise: '#btn-arise' };
+export const IDS = ['attack', 'dodge', 'skill0', 'skill1', 'skill2', 'skill3', 'ult', 'arise'];
+export const SELECTORS = { attack: '#btn-attack', dodge: '#btn-dodge', skill0: '#btn-skill0', skill1: '#btn-skill1', skill2: '#btn-skill2', skill3: '#btn-skill3', ult: '#btn-ult', arise: '#btn-arise' };
 export const DEFAULT = {
   attack: { x: 19, y: 20, d: 26 },
   dodge: { x: 40, y: 10.4, d: 14 },
   skill0: { x: 37.7, y: 25.2, d: 11.4 },
   skill1: { x: 27.8, y: 41.8, d: 11.4 },
   skill2: { x: 39.5, y: 41.8, d: 11.4 },
+  skill3: { x: 51.2, y: 37.2, d: 11.4 }, // the fourth skill (from grade B)
   ult: { x: 13.8, y: 43.4, d: 12.5 },
   arise: { x: 50.2, y: 23.6, d: 11.4 },
 };

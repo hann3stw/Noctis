@@ -4,7 +4,7 @@ import { settings, setSetting } from './settings.js';
 
 // action, default key; the order is the order in Settings
 export const ACTIONS = [
-  ['cast1', 'KeyQ'], ['cast2', 'KeyR'], ['cast3', 'KeyF'], ['cast4', 'KeyV'],
+  ['cast1', 'KeyQ'], ['cast2', 'KeyR'], ['cast3', 'KeyF'], ['cast4', 'KeyV'], ['cast5', 'KeyT'],
   ['dodge', 'Space'], ['arise', 'KeyE'], ['gate', 'KeyG'], ['map', 'KeyM'],
   ['summon', 'Digit1'], ['behavior', 'Digit2'], ['revive', 'Digit3'],
 ];

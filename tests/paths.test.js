@@ -76,7 +76,7 @@ test('roll anew: once per stage, costs essence, the way on stays, the other card
   assert.ok(P.canReroll()); // the next stage may roll again
 });
 
-test('respec: one token takes the last pick back, all picks cost more; the third slot leaves with its picks', () => {
+test('respec: one token takes the last pick back, all picks cost more; the slots stay with the grade', () => {
   const g = world('mage');
   const P = g.path;
   for (let k = 0; k < 5; k++) P.pick(0);
@@ -90,7 +90,8 @@ test('respec: one token takes the last pick back, all picks cost more; the third
   g.quests.respecs = CONFIG.paths.respecAll;
   assert.ok(P.respec());
   assert.equal(P.chosen.length, 0);
-  assert.equal(g.player.slots[3], null); // no picks: no third skill slot
+  assert.equal(g.player.slots[3], 'x'); // the skill slots come with the grade (here the highest), not with the picks
+  g.rankIndex = 1; assert.equal(P.skillSlots(), 2); g.rankIndex = 2; assert.equal(P.skillSlots(), 3); g.rankIndex = 4; assert.equal(P.skillSlots(), 4);
 });
 
 test('new cores open with the rank and come as "newly found" once', () => {

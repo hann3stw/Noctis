@@ -48,6 +48,7 @@ export function initKeyboard() {
     else if (act === 'cast2') input.keyCast = 2;
     else if (act === 'cast3') input.keyCast = 3;
     else if (act === 'cast4') input.keyCast = 4;
+    else if (act === 'cast5') input.keyCast = 5;
     else if (act === 'summon') input.armySummon = true;
     else if (act === 'behavior') input.armyBehavior = true;
     else if (act === 'revive') input.armyRevive = true;

@@ -128,8 +128,17 @@
   right: 104%;
   top: -56%;
 }
-#btn-skill2.off {
+#btn-skill2.off,
+#btn-skill3.off {
   display: none;
+}
+#btn-skill3 {
+  right: 104%;
+  top: -10%;
+}
+#hud.swap #btn-skill3 {
+  right: auto;
+  left: 104%;
 }
 #hud.swap #btn-skill2 {
   right: auto;

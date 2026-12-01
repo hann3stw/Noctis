@@ -55,7 +55,7 @@ export class Player {
     this.newSkills = []; // skills found but not looked at yet
     this.equip = { weapon: makeWeapon(c.startWeapon, 0, 1), helmet: null, chest: null, gloves: null, boots: null };
     this.known = [...c.startSkills, c.startUltimate]; // learned skills and ultimates
-    this.slots = [c.startSkills[0] || null, c.startSkills[1] || null, c.startUltimate, null]; // skill 1, skill 2, ultimate, skill 3 (Mage path)
+    this.slots = [c.startSkills[0] || null, c.startSkills[1] || null, c.startUltimate, null, null]; // skill 1, skill 2, ultimate, skill 3 (from D), skill 4 (from B)
 
     // ---- derived values, see recalc()
     this.bonus = {};
@@ -91,8 +91,8 @@ export class Player {
     this.pendingP = 1;
     this.noAmmoFlash = 0;
 
-    this.cds = [0, 0, 0, 0]; // skill cooldowns (slots 0, 1 and 3)
-    this.cdMax = [1, 1, 1, 1]; // what they started at (for the HUD)
+    this.cds = [0, 0, 0, 0, 0]; // skill cooldowns (slots 0, 1, 3 and 4)
+    this.cdMax = [1, 1, 1, 1, 1]; // what they started at (for the HUD)
     this.ult = 0; // ultimate charge
     this.ultLockT = 0; // > 0: an ultimate is active, hits do not charge the next one
     this.shield = 0;
@@ -198,7 +198,7 @@ export class Player {
     }
     const valid = (id) => CONFIG.skills[id] || CONFIG.ultimates[id];
     if (d.known) this.known = d.known.filter(valid);
-    if (d.slots) { this.slots = d.slots.map((id) => (id && valid(id) ? id : null)); while (this.slots.length < 4) this.slots.push(null); }
+    if (d.slots) { this.slots = d.slots.map((id) => (id && valid(id) ? id : null)); while (this.slots.length < 5) this.slots.push(null); }
     this.newSkills = (d.newSkills || []).filter(valid);
     this.ult = d.ult || 0;
     if (d.mech) { this.bond = Math.max(0, Math.min(100, Number(d.mech.bond) || 0)); this.aegis = Math.max(0, Math.min(100, Number(d.mech.aegis) || 0)); }
@@ -532,6 +532,13 @@ export class Player {
     else if (!this.slots[0]) this.slots[0] = id;
     else if (!this.slots[1]) this.slots[1] = id;
     else if (!this.slots[3] && this.game.path && this.game.path.skillSlots() >= 3) this.slots[3] = id;
+    else if (!this.slots[4] && this.game.path && this.game.path.skillSlots() >= 4) this.slots[4] = id;
+  }
+
+  // the skill slots open now (0, 1, then 3 and 4 with the grades; 2 is the ultimate)
+  openSlots() {
+    const n = this.game.path ? this.game.path.skillSlots() : 2;
+    return [0, 1, 3, 4].slice(0, n);
   }
 
   // slot: 0 / 1 / 3 = skills (3 comes with the Mage path), 2 = ultimate
@@ -539,9 +546,9 @@ export class Player {
     if (!this.known.includes(id)) return;
     const isUlt = !!CONFIG.ultimates[id];
     if (isUlt !== (slot === 2)) return;
-    if (slot === 3 && this.game.path.skillSlots() < 3) return;
+    if (slot !== 2 && !this.openSlots().includes(slot)) return;
     if (slot !== 2) {
-      for (const other of [0, 1, 3]) if (other !== slot && this.slots[other] === id) this.slots[other] = this.slots[slot]; // swap
+      for (const other of [0, 1, 3, 4]) if (other !== slot && this.slots[other] === id) this.slots[other] = this.slots[slot]; // swap
     }
     this.slots[slot] = id;
   }
@@ -739,7 +746,7 @@ export class Player {
 
     if (this.dead) {
       input.dodge = false;
-      for (let k = 0; k < 5; k++) sticks[k].fire = false;
+      for (let k = 0; k < sticks.length; k++) sticks[k].fire = false;
       this.moving = false;
       this.respawnT -= dt;
       if (this.respawnT <= 0) this.respawn();
@@ -756,6 +763,7 @@ export class Player {
     if (this.cds[0] > 0) this.cds[0] -= dt;
     if (this.cds[1] > 0) this.cds[1] -= dt;
     if (this.cds[3] > 0) this.cds[3] -= dt;
+    if (this.cds[4] > 0) this.cds[4] -= dt;
     if (this.eclipseT > 0) this.eclipseT -= dt;
     if (this.rageT > 0) this.rageT -= dt;
     if (this.buffT > 0) this.buffT -= dt;
@@ -889,7 +897,7 @@ export class Player {
     }
 
     // ---- skills and ultimate
-    for (let k = 1; k < 5; k++) {
+    for (let k = 1; k < sticks.length; k++) {
       const s = sticks[k];
       if (!s.fire) continue;
       s.fire = false;
@@ -898,7 +906,7 @@ export class Player {
 
     // ---- facing
     let aim = null;
-    for (let k = 0; k < 5; k++) if (sticks[k].aiming) { aim = sticks[k]; break; }
+    for (let k = 0; k < sticks.length; k++) if (sticks[k].aiming) { aim = sticks[k]; break; }
     if (aim) { this.dirX = aim.x; this.dirZ = aim.z; }
     else if (this.attackAnim <= 0 && this.dodgeT <= 0 && ml > 0.01) { this.dirX = mx / ml; this.dirZ = mz / ml; }
 
@@ -966,7 +974,7 @@ export class Player {
   cast(slot, auto, dx, dz, power) {
     const id = this.slots[slot];
     if (!id || this.dodgeT > 0) return;
-    if (slot === 3 && this.game.path.skillSlots() < 3) return;
+    if (slot !== 2 && !this.openSlots().includes(slot)) return;
     this.game.profile.casts++;
     this.game.mastery.onCast(id);
     const def = skillDef(id);

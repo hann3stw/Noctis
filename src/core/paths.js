@@ -471,8 +471,11 @@ export class Paths {
     return C().cores[cls.core].unlocks.filter((u) => C().live.includes(u.id) && stage >= u.stage && !this.has(u.id)).map((u) => u.id);
   }
 
+  // skill slots like in the books grow with the grades: 2 in F and E, 3 from D, 4 from B; the Mage core's
+  // unlock (thirdSlot) brings the next one a grade early
   skillSlots() {
-    return this.has('thirdSlot') ? 3 : 2;
+    const r = this.game.rankIndex, base = r >= 4 ? 4 : r >= 2 ? 3 : 2;
+    return Math.min(4, base + (this.has('thirdSlot') && base < 4 && r >= (base === 2 ? 1 : 3) ? 1 : 0));
   }
 
   // rune sockets per skill grow with the picks
@@ -570,8 +573,13 @@ export class Paths {
     if (!cls) return false;
     const stage = this.stage(), step = auto ? null : this.stepFor(stage), opt = this.stepOption(i, step);
     this.chosen.push({ core: cls.core, mod: cls.mod, rarity: cls.rarity, st: this.stageRank(stage), w: selectionWeight(stage), ...(cls.sp ? { sp: cls.sp } : {}), ...(cls.sk ? { sk: cls.sk } : {}) });
-    // the skill of the card is learned at once (into a free slot, else it waits in the skill list)
-    if (cls.sk && !this.game.player.known.includes(cls.sk)) { this.game.player.learn(cls.sk); if (!this.game.player.newSkills.includes(cls.sk)) this.game.player.newSkills.push(cls.sk); }
+    // the skill of the card is learned at once and goes straight into a slot: a free one, else the hunter picks
+    // which one it replaces (the replaced skill stays learned and can be put back in the camp)
+    if (cls.sk && !this.game.player.known.includes(cls.sk)) {
+      const P = this.game.player;
+      P.learn(cls.sk);
+      if (!P.slots.includes(cls.sk)) this.game.pendingReplace = cls.sk;
+    }
     this.offer = null;
     this.dirty = true;
     this.announced = false; // the next selection (older worlds can have several waiting) is announced again
@@ -610,7 +618,8 @@ export class Paths {
     this.offer = null;
     this.dirty = true;
     this.announced = false;
-    if (this.skillSlots() < 3 && P.slots[3]) P.slots[3] = null; // the third skill slot went with the picks
+    if (this.skillSlots() < 3 && P.slots[3]) P.slots[3] = null; // a skill slot that came with the picks went with them
+    if (this.skillSlots() < 4 && P.slots[4]) P.slots[4] = null;
     if (this.game.refreshProgression) this.game.refreshProgression(); // a class card may have gone
     P.recalc();
     this.game.hud.syncSkills();

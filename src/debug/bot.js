@@ -168,9 +168,9 @@ export function createBot(game, opts = {}) {
     const s0 = input.sticks[0];
     if (d < w.range + 2 && P.charges > 0 && P.atkCd <= 0) { s0.fire = true; s0.auto = true; }
     // skills and the ultimate
-    for (let k = 1; k <= 4; k++) {
+    for (let k = 1; k <= 5; k++) {
       const id = P.slots[k - 1];
-      if (!id || (k === 4 && game.path.skillSlots() < 3)) continue;
+      if (!id || (k === 4 && game.path.skillSlots() < 3) || (k === 5 && game.path.skillSlots() < 4)) continue;
       const def = C.skills[id] || C.ultimates[id];
       if (!def) continue;
       const reach = (def.range || def.radius || 8) + 2;

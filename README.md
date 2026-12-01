@@ -176,6 +176,11 @@ HTTPS (or localhost) for offline mode and installing.
   before; keystones, combos and rune sockets count the weights. The class step of
   a grade rides on its first selection. Older worlds: their picks stand for the
   selections their weight fills, the rest waits.
+- Skill slots come with the grade: 2 in F and E, 3 from D, 4 from B (plus the
+  ultimate; the Mage's third-slot unlock opens one grade earlier). A new skill
+  goes straight into a free slot; when all are full the Path asks which one it
+  replaces (the old one stays learned and can be put back in the camp). Fifth
+  skill button: key T.
 - Stats like in the books: every level brings race stats (on all five), class
   stats (on the class's main stats, `progression.classStats`) and free points,
   more in every grade (`raceStats`, `classStatsPerLevel`, `pointsPerLevel`);
