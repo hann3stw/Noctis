@@ -522,7 +522,7 @@ export class Screens {
     return `<div class="title-bg"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       ${this.app.updateReady ? `<div class="upd-bar"><span>${t('upd.ready')}</span><button class="sbtn small" data-act="update">${t('upd.go')}</button></div>` : ''}
       <div class="title">
-        <div class="logo"><svg class="moon" viewBox="0 0 64 64"><path d="M40 6a26 26 0 1 0 18 44A22 22 0 1 1 40 6z" fill="currentColor"/></svg><h1>NOCTIS</h1><p>${t('title.tagline')}</p></div>
+        <div class="logo"><svg class="moon" viewBox="0 0 64 64"><path d="M40 6a26 26 0 1 0 18 44A22 22 0 1 1 40 6z" fill="currentColor"/></svg><h1>NOCTIS</h1></div>
         <div class="title-menu">${cont}
           <button class="sbtn main tm-worlds" data-act="worlds">${UI_ICONS.worlds}<span>${t('title.worlds')}<small>${t('title.worldsSub')}</small></span></button>
           <div class="tm-row">
