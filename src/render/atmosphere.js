@@ -167,6 +167,21 @@ export function rimModel(root) {
   root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && !o.material.userData.rim) addRim(o.material); });
 }
 
+// The sea and the lakes: slow light ripples moving over the water (the wind time drives them).
+export function waterMaterial(base) {
+  base.onBeforeCompile = (sh) => {
+    sh.uniforms.uWindTime = windTime;
+    sh.vertexShader = 'varying vec2 vWater;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWater = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = 'uniform float uWindTime;\nvarying vec2 vWater;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float w1 = sin(vWater.x * 0.21 + uWindTime * 0.9) * sin(vWater.y * 0.17 - uWindTime * 0.7);
+      float w2 = sin((vWater.x + vWater.y) * 0.09 - uWindTime * 0.5);
+      diffuseColor.rgb *= 0.92 + 0.08 * w2;
+      diffuseColor.rgb += vec3(0.05, 0.08, 0.1) * pow(max(0.0, w1), 6.0);`);
+  };
+  base.customProgramCacheKey = () => 'noctis-water';
+  return base;
+}
+
 // ---- moving surfaces ---------------------------------------------------------------
 // Lava pools glow in slow waves, the water of the swamp puddles shimmers. Both on the graphics card, on
 // the decoration's own material (wind time drives them, so they stand still while the wind is off).

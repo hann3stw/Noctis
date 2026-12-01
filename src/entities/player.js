@@ -804,6 +804,8 @@ export class Player {
     } else if (this.moving) {
       let sp = this.speed * (this.rageT > 0 ? 1 + CONFIG.skills.bloodRage.speed : 1) * (this.chillT > 0 ? 1 - CONFIG.traits.chill.slow : 1);
       if (this.sprint) sp = Math.max(sp, Math.min(CONFIG.player.shadowStep.maxSpeed, sp * this.sprintMult()));
+      // the islands of higher ranks are bigger: out of a fight (and outside the gates) the hunter travels faster with every rank
+      if (!(game.fightHold > 0) && game.gates.active < 0) sp *= 1 + CONFIG.player.travelSpeed * game.rankIndex;
       nx += mx * sp * dt;
       nz += mz * sp * dt;
     }

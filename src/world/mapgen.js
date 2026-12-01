@@ -246,7 +246,7 @@ export function generateMap(seed, P = MAP) {
   }
 
   // 4. crossings between neighbouring islands: walk the line between the centres from coast to coast
-  const crossings = [];
+  const crossings = [], bridgeOf = new Int8Array(W * H).fill(-1); // bridgeOf: the crossing a bridge cell belongs to
   for (let i = 1; i < islands.length; i++) {
     const a = islands[i - 1], b = islands[i];
     const L = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.ceil(L / (C / 2));
@@ -270,7 +270,7 @@ export function generateMap(seed, P = MAP) {
         const { ix, iz } = cellOf(x, z);
         for (let o = -1; o <= 1; o++) for (let p = -1; p <= 1; p++) {
           const k = (iz + p) * W + ix + o;
-          if (k >= 0 && k < W * H && kind[k] === SEA) kind[k] = BRIDGE;
+          if (k >= 0 && k < W * H && kind[k] === SEA) { kind[k] = BRIDGE; bridgeOf[k] = crossings.length - 1; }
         }
       }
     }
@@ -458,5 +458,5 @@ export function generateMap(seed, P = MAP) {
   const area = new Float64Array(16);
   for (let k = 0; k < W * H; k++) if (zone[k] >= 0 && WALKABLE[kind[k]]) area[zone[k]] += C * C;
 
-  return { seed, W, H, C, x0, z0, x1: x0 + W * C, z1: z0 + H * C, kind, island, zone, height, coast, depth, area, isletOf, islets, islands, crossings, camp, outposts, gates, pois, landmarks, rivers, paths };
+  return { seed, W, H, C, x0, z0, x1: x0 + W * C, z1: z0 + H * C, kind, island, zone, height, coast, depth, area, isletOf, islets, islands, crossings, bridgeOf, camp, outposts, gates, pois, landmarks, rivers, paths };
 }

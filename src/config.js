@@ -165,6 +165,7 @@ export const CONFIG = {
 
   player: {
     radius: 0.6,
+    travelSpeed: 0.05, // +5 % walking speed per rank out of a fight (the islands grow with the ranks)
     baseHp: 100,
     baseSpeed: 7.5,
     baseMana: 100,

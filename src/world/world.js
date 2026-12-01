@@ -9,7 +9,10 @@ import { DECOR, FLOWER_COLORS } from '../render/models/props.js';
 import { bakeFootShade, windMaterial, surfaceMaterial } from '../render/atmosphere.js';
 import { buildCamp } from './camp.js';
 import { buildOutposts } from './outposts.js';
+import { buildFeatures } from './features.js';
+import { waterMaterial } from '../render/atmosphere.js';
 import { gateLevel, levelIn } from '../core/levels.js';
+import { t } from '../strings.js';
 import { mapFor, SEA, LAND, LAKE, RIVER, CLIFF, PATH, WALKABLE } from './mapgen.js';
 
 const VOID_COLOR = 0x0d0a16;
@@ -25,6 +28,8 @@ const _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _c = new THREE.Color();
 const _c2 = new THREE.Color();
+
+const tSealed = (rank) => t('map.sealed', { rank: CONFIG.levels.rankNames[rank] });
 
 function chunkKey(cx, cz) {
   return (cx + 8192) * 16384 + (cz + 8192); // room for worlds of +-260 000 units
@@ -43,27 +48,37 @@ export class World {
     // the box around every zone's land (to pick random spots in it)
     const m = this.map;
     this.zoneBox = this.zones.map(() => ({ x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity }));
-    const sum = this.zones.map(() => [0, 0, 0]);
     for (let k = 0; k < m.W * m.H; k++) {
       const zi = m.zone[k];
       if (zi < 0) continue;
-      if (!m.isletOf[k]) { const q = sum[zi]; q[0] += k % m.W; q[1] += (k / m.W) | 0; q[2]++; }
       const b = this.zoneBox[zi], x = m.x0 + (k % m.W) * m.C, z = m.z0 + ((k / m.W) | 0) * m.C;
       if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x + m.C; if (z < b.z0) b.z0 = z; if (z > b.z1) b.z1 = z + m.C;
     }
     // the middle of every zone's land (for its name on the big map)
-    // (the walkable cell of the zone nearest to the average, so a zone around another one still gets a spot of its own)
-    this.zoneCenter = sum.map((q, zi) => {
-      if (!q[2]) return null;
-      const ax = q[0] / q[2], az = q[1] / q[2];
-      let best = -1, bd = Infinity;
-      for (let k = 0; k < m.W * m.H; k++) {
-        if (m.zone[k] !== zi || m.isletOf[k] || !WALKABLE[m.kind[k]]) continue;
-        const d = ((k % m.W) - ax) ** 2 + (((k / m.W) | 0) - az) ** 2;
-        if (d < bd) { bd = d; best = k; }
+    // (the spot of every zone furthest from its edges: a zone that lies around another one still gets a clear spot)
+    {
+      const N = m.W * m.H, dist = new Int32Array(N).fill(-1), q = [];
+      const inZone = (k) => m.zone[k] >= 0 && !m.isletOf[k] && WALKABLE[m.kind[k]];
+      for (let k = 0; k < N; k++) {
+        if (!inZone(k)) { dist[k] = 0; q.push(k); continue; }
+        const ix = k % m.W;
+        for (const n of [k - 1, k + 1, k - m.W, k + m.W]) {
+          if (n < 0 || n >= N || (n === k - 1 && ix === 0) || (n === k + 1 && ix === m.W - 1)) continue;
+          if (m.zone[n] !== m.zone[k]) { dist[k] = 0; q.push(k); break; }
+        }
       }
-      return best < 0 ? null : { x: m.x0 + ((best % m.W) + 0.5) * m.C, z: m.z0 + (((best / m.W) | 0) + 0.5) * m.C };
-    });
+      for (let h = 0; h < q.length; h++) {
+        const k = q[h], ix = k % m.W;
+        for (const n of [k - 1, k + 1, k - m.W, k + m.W]) {
+          if (n < 0 || n >= N || dist[n] >= 0 || (n === k - 1 && ix === 0) || (n === k + 1 && ix === m.W - 1)) continue;
+          dist[n] = dist[k] + 1;
+          q.push(n);
+        }
+      }
+      const best = this.zones.map(() => -1), bd = this.zones.map(() => -1);
+      for (let k = 0; k < N; k++) { const zi = m.zone[k]; if (zi >= 0 && inZone(k) && dist[k] > bd[zi]) { bd[zi] = dist[k]; best[zi] = k; } }
+      this.zoneCenter = best.map((k) => (k < 0 ? null : { x: m.x0 + ((k % m.W) + 0.5) * m.C, z: m.z0 + (((k / m.W) | 0) + 0.5) * m.C }));
+    }
     this.campRadius = CONFIG.world.campRadius;
 
     // result of resolve()
@@ -128,7 +143,11 @@ export class World {
     const T = CONFIG.trial;
     this.gates.push({ zone: 0, diff: 2, level: 1, x: T.pos.x, z: T.pos.z, open: false, gen: 0, t: 0, trial: true });
 
+    this.rank = 99; // the hunter's rank (game.js keeps it up to date): crossings to higher islands are sealed
     this.buildGround();
+    this.features = buildFeatures(scene, this);
+    this.portalCd = 0;
+    this.sealNote = 0;
     this.camp = buildCamp(scene, this);
     this.outposts = buildOutposts(scene, this.safes);
   }
@@ -188,9 +207,59 @@ export class World {
     const m = this.map, fx = (x - m.x0) / m.C - 0.5, fz = (z - m.z0) / m.C - 0.5;
     const ix = Math.floor(fx), iz = Math.floor(fz);
     if (ix < 0 || iz < 0 || ix >= m.W - 1 || iz >= m.H - 1) return 0;
-    const tx = fx - ix, tz = fz - iz, k = iz * m.W + ix, K = m.kind;
-    const a = BLOCKED[K[k]], b = BLOCKED[K[k + 1]], c = BLOCKED[K[k + m.W]], d = BLOCKED[K[k + m.W + 1]];
+    const tx = fx - ix, tz = fz - iz, k = iz * m.W + ix;
+    const a = this.cellBlocked(k), b = this.cellBlocked(k + 1), c = this.cellBlocked(k + m.W), d = this.cellBlocked(k + m.W + 1);
     return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+  }
+
+  // 1 where a cell blocks: the sea, lakes, cliffs, and a bridge to an island of a higher rank than the hunter's
+  cellBlocked(k) {
+    const m = this.map, kind = m.kind[k];
+    if (kind === 6 && m.bridgeOf[k] >= 0) { const c = this.features && this.features.crossings[m.bridgeOf[k]]; if (c && c.rank > this.rank) return 1; }
+    return BLOCKED[kind];
+  }
+
+  // Bridges and portals (every frame): the seals of the crossings follow the hunter's rank, a portal carries
+  // the hunter across, and a sealed one says which rank it needs.
+  updateCrossings(game, dt) {
+    const P = game.player, now = performance.now() / 1000;
+    this.rank = game.rankIndex;
+    this.portalCd = Math.max(0, this.portalCd - dt);
+    this.sealNote = Math.max(0, this.sealNote - dt);
+    if (game.gates.active >= 0 || P.dead) return;
+    for (const c of this.features.crossings) {
+      const locked = c.rank > this.rank;
+      if (c.seal) {
+        c.seal.visible = locked;
+        if (locked) {
+          c.seal.material.opacity = 0.35 + Math.sin(now * 2.4) * 0.1;
+          if (this.sealNote <= 0 && Math.hypot(P.x - c.seal.position.x, P.z - c.seal.position.z) < 9) {
+            this.sealNote = 4;
+            game.hud.toast(tSealed(c.rank));
+          }
+        }
+        continue;
+      }
+      for (let e = 0; e < 2; e++) {
+        const end = c.ends[e], other = c.ends[1 - e];
+        end.disc.material.opacity = locked ? 0.25 : 0.65 + Math.sin(now * 3 + e) * 0.12;
+        if (Math.hypot(P.x - end.x, P.z - end.z) > 2.8 || this.portalCd > 0) continue;
+        if (locked) {
+          if (this.sealNote <= 0) { this.sealNote = 4; game.hud.toast(tSealed(c.rank)); }
+          continue;
+        }
+        // through: a few steps out of the other portal, the army follows
+        const ox = other.x - end.x, oz = other.z - end.z, d = Math.hypot(ox, oz) || 1;
+        const to = this.landTarget(other.x, other.z, other.x + (ox / d) * 6, other.z + (oz / d) * 6);
+        P.x = to.x; P.z = to.z;
+        game.cam.snap(P.x, P.z);
+        game.army.relocate(P.x, P.z);
+        game.effects.burst(P.x, 1.2, P.z, 24, CONFIG.world.zones[c.rank].gateColor, 6, 0.25, 0.6);
+        this.portalCd = 1.5;
+        this.update(P.x, P.z, true);
+        break;
+      }
+    }
   }
 
   walkable(x, z) {
@@ -351,7 +420,7 @@ export class World {
     // the water: one surface over the whole map (and far beyond, so the sea never ends in view)
     const pad = 3000, wg = new THREE.PlaneGeometry(m.x1 - m.x0 + pad * 2, m.z1 - m.z0 + pad * 2);
     wg.rotateX(-Math.PI / 2);
-    this.water = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: W.color, transparent: true, opacity: W.opacity, depthWrite: false }));
+    this.water = new THREE.Mesh(wg, waterMaterial(new THREE.MeshLambertMaterial({ color: W.color, transparent: true, opacity: W.opacity, depthWrite: false })));
     this.water.position.set((m.x0 + m.x1) / 2, W.level, (m.z0 + m.z1) / 2);
     this.water.renderOrder = 1;
     this.water.updateMatrix();
@@ -396,6 +465,11 @@ export class World {
           }
         }
       }
+    }
+    // the landmarks (a few big ones, one per island)
+    for (const l of this.features ? this.features.landmarks : []) {
+      const dx = x - l.x, dz = z - l.z, min = r + l.r, d2 = dx * dx + dz * dz;
+      if (d2 < min * min && d2 > 1e-6) { const d = Math.sqrt(d2), k = (min - d) / d; x += dx * k; z += dz * k; }
     }
     // the land's edges: the sea, lakes and cliffs
     this.pushOntoLand(x, z, r);

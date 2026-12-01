@@ -126,18 +126,31 @@ HTTPS (or localhost) for offline mode and installing.
 
 ## World
 
-- Ten big ring shaped zones around the camp: Whispering Meadow (E), Gloomwood
-  (D), Rotmire Swamp (C), Sunken Ruins (B), Frostfang Peaks (A), Ashen Caldera
-  (S), Shattered Expanse (SS), Stormspire Highlands (SSS), Titans' Graveyard
-  (L) and Throne of the Void (M). Every rank multiplies enemy health, damage
-  and XP by 10: enemies two ranks above you kill you with one hit, but they
-  also give 10x the XP. New zones are only added at the outside, so saved
-  worlds keep their outposts, gates and chests.
+- The world is an archipelago made from the world seed (`src/world/mapgen.js`,
+  preview of a seed: `node tools/mapPreview.mjs <seed> map.png`). The start
+  island holds the camp, Whispering Meadow (E) around it and Gloomwood (D);
+  every later island is one rank: Rotmire Swamp (C), Sunken Ruins (B),
+  Frostfang Peaks (A), Ashen Caldera (S), Shattered Expanse (SS), Stormspire
+  Highlands (SSS), Titans' Graveyard (L) and Throne of the Void (M). Later
+  islands are bigger, and out of a fight the hunter walks 5 % faster per rank.
+  Every rank multiplies enemy health, damage and XP by 10.
+- The islands have coasts, lakes, rivers (fordable), cliff lines (walls with
+  gaps), paths from the camp or the landing to the outposts and on to the next
+  crossing, small islets, gate sites, places of interest (chests first) and a
+  landmark each. Neighbouring islands are joined by a bridge, or by a pair of
+  portals where the sea is wide. A crossing stays sealed until the hunter has
+  the rank of the island behind it.
+- Enemies, champions and chests are spread per area of a zone's land; enemies
+  get stronger the further one walks from where the island is entered.
+- The map's fog lifts for a whole island as soon as one sets foot on it.
+- Worlds from before the islands (save `layout` 2) keep all progress; captured
+  outposts, fortifications, the waypoint and the hunts start over, the hunter
+  starts in the camp and the islands of the zones already known are uncovered.
 - The rank comes from the level: E = level 1-9, D = 10-24, C = 25-49,
   B = 50-99, A = 100-199, S = 200-299, SS = 300-449, SSS = 450-649,
   L = 650-849, M = 850-1000. Every zone covers the levels of its rank;
-  enemies get higher levels (up to about x6 stronger) towards the outer edge
-  of their zone. Every new rank gives many stat points (10, 12, 15, 18, 20,
+  enemies get higher levels (up to about x6 stronger) the deeper one goes
+  into their island. Every new rank gives many stat points (10, 12, 15, 18, 20,
   22, 25, 28, 30); levels give 3 points in E, 2 in D, 1 in C and B, one every
   second level in A and S and one every third level from SS on.
 - Normal enemies get extra health in later ranks (`levels.enemyHpRank`):

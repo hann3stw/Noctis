@@ -826,6 +826,7 @@ export class Game {
       this.zoneRank = zone.rank;
     }
     this.updateLight(dt, zi);
+    this.world.updateCrossings(this, dt); // seals of the bridges, portals between the islands
     tickWind(dt);
     this.motes.update(dt, P.x, P.z, zi, this.renderer.domElement.height);
     this.updateSun();
