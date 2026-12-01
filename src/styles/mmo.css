@@ -285,3 +285,9 @@ html[data-ui='mmo'] #btn-attack .ammo i { height: calc(var(--u) * 1.9); border-r
 html[data-ui='mmo'] #btn-attack .ammo i.full { background: linear-gradient(180deg, #fff1c0, #e0bc5a 55%, #a87a1a); border-color: var(--gold-1); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 210, 74, 0.8), 0 0 0 calc(var(--u) * 0.2) var(--ink); }
 /* the mana cost on a skill: a bigger blue drop with a white number */
 html[data-ui='mmo'] .btn.skill small { font-size: calc(var(--u) * 2.2); min-width: calc(var(--u) * 4.4); background: linear-gradient(180deg, #4a8ae8, #1a3a8a); color: #fff; border-color: #bfe0ff; }
+/* the buttons over the bag: one line each */
+html[data-ui='mmo'] .g-btns .ap-btn { white-space: nowrap; font-size: calc(var(--u) * 2.2); padding-left: calc(var(--u) * 1.6); padding-right: calc(var(--u) * 1.6); }
+html[data-ui='mmo'] .g-head h3 { font-size: calc(var(--u) * 2.8); }
+/* small gold buttons: no rivets on their edges (they would sit on the letters) */
+html[data-ui='mmo'] .ap-btn.small.gold:not(.ghost):not(.danger) { background-image: linear-gradient(180deg, #fff1c0 0%, #e0bc5a 50%, #a87a1a 100%); color: #2a1a00; }
+html[data-ui='mmo'] .ap-btn.small.gold[disabled] { background-image: linear-gradient(180deg, #4a4a5a, #22222e); color: #8a8aa0; }

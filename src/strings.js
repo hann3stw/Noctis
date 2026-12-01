@@ -886,6 +886,8 @@ const STRINGS = {
     'lore.7': 'A shadow that is called back is never quite the same as the one that fell.',
     'lore.8': 'The first outposts were built by those who learned that the night is longest for the unprepared.',
     'lore.9': 'The System gives nothing for free. Every title is a debt someone else could not pay.',
+    'gear.best': 'Equip best ({n})',
+    'gear.bestDone': '{n} better items equipped',
     'path.newUtility': 'New utility skill (no slot)',
     'ut.heading': 'Utility skills',
     'ut.learned': 'Utility skill learned: [{name}]. It needs no slot and works all the time',

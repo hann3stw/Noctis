@@ -202,6 +202,11 @@ export class Menu {
       P.autoSalvage = Number(target.dataset.r);
     } else if (act === 'equip' && item && !this.locked) {
       P.equipItem(item);
+    } else if (act === 'equipBest' && !this.locked) {
+      // every slot gets the strongest item of the bag that beats what is worn (the ▲ items), in one tap
+      const picks = this.bestPicks();
+      for (const it of picks) P.equipItem(it);
+      if (picks.length) { play('pickup'); this.game.hud.toast(t('gear.bestDone', { n: picks.length })); this.game.save(); }
     } else if (act === 'attune' && item && !this.locked) {
       if (P.attuneItem(item, this.game.abyss.best)) {
         play('stage');
@@ -389,6 +394,17 @@ export class Menu {
   }
 
   // ---- gear -------------------------------------------------------------------
+  // per slot the strongest item in the bag that is stronger than the worn one
+  bestPicks() {
+    const P = this.game.player, best = {};
+    for (const it of P.inventory) {
+      const s = slotOf(it), cur = P.equip[s];
+      if (cur === it || (cur && itemPower(it) <= itemPower(cur))) continue;
+      if (!best[s] || itemPower(it) > itemPower(best[s])) best[s] = it;
+    }
+    return Object.values(best);
+  }
+
   tile(item, extra = '') {
     const P = this.game.player;
     const cur = P.equip[slotOf(item)];
@@ -504,6 +520,7 @@ export class Menu {
       <div class="g-left" data-scroll="eq">${slots}<div class="g-ess">${t('gear.essence', { n: P.essence })}</div></div>
       <div class="g-mid"><div class="g-head"><h3 class="${full ? 'full' : ''}">${t('gear.bag', { n: P.inventory.length, max: CONFIG.items.inventorySize })}</h3>
         <div class="g-btns"><button class="ap-btn small ico${this.fpanel ? ' on' : ''}${n ? ' act' : ''}" data-act="fpanel" aria-label="${t('flt.btn')}">${FUNNEL}${n ? `<i>${n}</i>` : ''}</button>
+        ${this.bulk ? '' : (() => { const nb = this.bestPicks().length; return `<button class="ap-btn small gold" data-act="equipBest"${nb && !this.locked ? '' : ' disabled'} title="${this.locked ? t('menu.campOnly') : ''}">${t('gear.best', { n: nb })}</button>`; })()}
         <button class="ap-btn small${this.bulk ? ' on' : ''}" data-act="bulk">${this.bulk ? t('gear.back') : t('gear.bulk')}</button></div></div>
         <div class="g-quick">${quick}</div>
         <div class="g-grid" data-scroll="inv">${inv}</div></div>
