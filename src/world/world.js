@@ -6,7 +6,7 @@ import { gfx } from '../core/settings.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
 import { flatMaterial } from '../render/geo.js';
 import { DECOR, FLOWER_COLORS } from '../render/models/props.js';
-import { bakeFootShade, windMaterial } from '../render/atmosphere.js';
+import { bakeFootShade, windMaterial, surfaceMaterial } from '../render/atmosphere.js';
 import { buildCamp } from './camp.js';
 import { buildOutposts } from './outposts.js';
 import { gateLevel } from '../core/levels.js';
@@ -324,7 +324,8 @@ export class World {
       if (!d.def.glow) bakeFootShade(d.geo); // darker towards the foot (looks like ambient occlusion)
       d.geo.computeBoundingBox();
       // plants sway in the wind (one material per type: the sway is scaled to its height)
-      d.mat = d.def.glow ? glowMaterial : d.def.wind ? windMaterial(flatMaterial, d.geo.boundingBox.max.y, d.def.wind) : flatMaterial;
+      const base = d.def.glow ? glowMaterial : flatMaterial;
+      d.mat = d.def.surface ? surfaceMaterial(base, d.def.surface) : d.def.wind ? windMaterial(base, d.geo.boundingBox.max.y, d.def.wind) : base;
     }
     const mesh = new THREE.InstancedMesh(d.geo, d.mat, d.cap);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(d.cap * 3).fill(1), 3);

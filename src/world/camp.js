@@ -1,6 +1,7 @@
 // The safe camp in the centre of the world.
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flatMaterial } from '../render/geo.js';
 import {
   tentGeometry, runeStoneGeometry, campfireGeometry, crateGeometry, altarGeometry,
@@ -56,13 +57,13 @@ export function buildCamp(scene, world) {
   }
   group.add(stoneMesh, glowMesh);
 
+  // the solid props (tents, crates, altar, fire pit) are put together into one mesh: one draw call
+  const parts = [];
   function place(geo, x, z, yaw, collide) {
-    const mesh = new THREE.Mesh(geo, flatMaterial);
-    mesh.position.set(x, 0, z);
-    mesh.rotation.y = yaw;
-    group.add(mesh);
+    const g = geo.clone();
+    g.applyMatrix4(m.compose(p.set(x, 0, z), q.setFromAxisAngle(up, yaw), s));
+    parts.push(g);
     if (collide) world.addStatic(x, z, collide);
-    return mesh;
   }
 
   const tent = tentGeometry();
@@ -97,6 +98,9 @@ export function buildCamp(scene, world) {
   const light = new THREE.PointLight(0xff9a4a, 60, 26, 1.6);
   light.position.set(0, 2.2, 0);
   group.add(flame, flameCore, light);
+  const props = new THREE.Mesh(mergeGeometries(parts, false), flatMaterial);
+  for (const g of parts) g.dispose();
+  group.add(props);
 
   scene.add(group);
 

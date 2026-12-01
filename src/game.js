@@ -23,7 +23,8 @@ import { Effects } from './render/effects.js';
 import { AimIndicator } from './render/aim.js';
 import { Xray } from './render/xray.js';
 import { Bloom } from './render/bloom.js';
-import { blendAtmosphere, tickWind } from './render/atmosphere.js';
+import { blendAtmosphere, tickWind, syncRim, rimModel } from './render/atmosphere.js';
+import { Motes } from './render/motes.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player.js';
 import { Enemies, ST_CHASE, ST_WINDUP, ST_CHARGE } from './entities/enemies.js';
@@ -151,6 +152,7 @@ export class Game {
     this.cam = new FollowCamera();
     this.hud = new Hud(uiRoot, this);
     this.effects = new Effects(this.scene, this.cam.camera, this.hud.els.fx);
+    this.motes = new Motes(this.scene); // the mood particles of the zone (render/motes.js)
     this.world = new World(this.scene, this.seed);
     this.gates = new Gates(this, save && save.gates);
     setNextItemId(save ? save.nextItemId || 1 : 1);
@@ -743,10 +745,16 @@ export class Game {
     const info = this.renderer.info;
     info.autoReset = false; // the counters add up over all passes of the frame (main, silhouette, glow)
     info.reset();
+    rimModel(this.player.model.root); // the hunter's lit parts get the rim light (new gear too)
     this.renderer.render(this.scene, this.cam.camera);
     this.xray.render(this.player.model.root, this.scene, this.cam.camera);
     if (gfx.bloom) {
-      if (!this.bloom) this.bloom = new Bloom(this.renderer, CONFIG.graphics.bloom);
+      const lite = gfx.bloom === 'lite';
+      if (this.bloom && this.bloom.lite !== lite) { this.bloom.dispose(); this.bloom = null; }
+      if (!this.bloom) {
+        this.bloom = new Bloom(this.renderer, CONFIG.graphics.bloom * (lite ? 0.85 : 1), lite ? 2 : 1);
+        this.bloom.lite = lite;
+      }
       this.bloom.render(this.scene, this.cam.camera, dt);
     }
     // what this frame cost (shown under the frame rate, Settings > Show FPS); cpu is smoothed
@@ -820,6 +828,7 @@ export class Game {
     }
     this.updateLight(dt, zi);
     tickWind(dt);
+    this.motes.update(dt, P.x, P.z, zi, this.renderer.domElement.height);
     this.updateSun();
     this.updateMusic(dt, zi);
     // the kill streak ends when no kill follows in time
@@ -934,6 +943,7 @@ export class Game {
   // shadows under every unit are used (render/effects.js).
   applyShadows() {
     const on = !!gfx.realShadows, r = this.renderer;
+    syncRim(); // the rim light of the characters follows the preset too
     this.effects.setLights(gfx.lights);
     const key = on ? gfx.shadowMap + ':' + gfx.shadowRange : 'off';
     if (this.shadowsOn === key) return;

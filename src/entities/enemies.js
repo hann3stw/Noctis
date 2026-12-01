@@ -5,12 +5,12 @@
 // use reserved slots that only come alive inside their arena; the stages of
 // normal gates share one pool of slots. Enemy types can have a trait (see
 // CONFIG.traits), an extra behaviour on top of melee / ranged / charger.
+import { charMaterial } from '../render/atmosphere.js';
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { enemyPower, levelAt, rankHp } from '../core/levels.js';
 import { gfx } from '../core/settings.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
-import { flatMaterial } from '../render/geo.js';
 import { buildEnemyGeometry } from '../render/models/enemies.js';
 import { arenaCenter, gateDiff } from '../world/gates.js';
 import { fmt } from '../core/format.js';
@@ -112,7 +112,7 @@ export class Enemies {
     this.typeIndex = {};
     for (const id in CONFIG.enemies.types) {
       const def = CONFIG.enemies.types[id];
-      const mesh = new THREE.InstancedMesh(buildEnemyGeometry(id), flatMaterial, MAX_VISIBLE);
+      const mesh = new THREE.InstancedMesh(buildEnemyGeometry(id), charMaterial, MAX_VISIBLE);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VISIBLE * 3).fill(1), 3);
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);

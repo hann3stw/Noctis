@@ -2,11 +2,11 @@
 // shadow exists (created on Arise, so nothing is allocated per frame). The
 // whole army is either summoned (out) or rests in the shadows; summoned it
 // either attacks on its own or protects the player.
+import { charMaterial } from '../render/atmosphere.js';
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { enemyPower, hunterXpNeed } from '../core/levels.js';
 import { gfx } from '../core/settings.js';
-import { flatMaterial } from '../render/geo.js';
 import { buildShadowGeometry } from '../render/models/enemies.js';
 import { t } from '../strings.js';
 import { FLASH, EXPAND } from '../render/effects.js';
@@ -55,7 +55,7 @@ export class Army {
 
     this.types = [];
     for (const et of game.enemies.types) {
-      const mesh = new THREE.InstancedMesh(buildShadowGeometry(et.id), flatMaterial, MAX_VISIBLE);
+      const mesh = new THREE.InstancedMesh(buildShadowGeometry(et.id), charMaterial, MAX_VISIBLE);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VISIBLE * 3).fill(1), 3);
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);

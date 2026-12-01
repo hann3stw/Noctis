@@ -75,7 +75,7 @@ export function blendAtmosphere(scene, renderer, light, k) {
 // ---- wind --------------------------------------------------------------------
 // the time of the wind (called once a frame; stays still while the wind is off)
 export function tickWind(dt) {
-  if (gfx.wind) windTime.value = (windTime.value + dt) % 1000;
+  if (gfx.wind) windTime.value = (windTime.value + dt) % 600;
 }
 
 // A copy of a decoration material that sways. top = how far (world units) the
@@ -125,4 +125,71 @@ export function bakeFootShade(geo, strength = 0.38) {
   col.needsUpdate = true;
   geo.userData.footShade = true;
   return geo;
+}
+
+// ---- rim light ---------------------------------------------------------------------
+// A soft cool light along the outline of the characters (hunter, shadows, enemies), so they stand out from
+// the ground. Added to their lit material in its shader; its strength is 0 while the preset switches it off.
+const rim = { color: { value: new THREE.Color() }, strength: { value: 0 } };
+
+export function syncRim() {
+  const R = CONFIG.graphics.rim;
+  rim.color.value.setHex(R.color);
+  rim.strength.value = gfx.rim ? R.strength : 0;
+}
+
+export function addRim(m) {
+  if (!m || !m.isMeshLambertMaterial || m.userData.rim) return m;
+  m.userData.rim = true;
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uRimColor = rim.color;
+    sh.uniforms.uRim = rim.strength;
+    sh.fragmentShader = 'uniform vec3 uRimColor;\nuniform float uRim;\n' + sh.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float rimF = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) );
+      outgoingLight += uRimColor * ( rimF * rimF * rimF ) * uRim;
+      #include <opaque_fragment>`,
+    );
+  };
+  const key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + '|rim';
+  m.needsUpdate = true;
+  return m;
+}
+
+// the material of the instanced characters (enemies, shadows): the plain flat one with the rim
+export const charMaterial = addRim(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+
+// every lit material of a model (cheap: materials already done are skipped; new gear is caught next frame)
+export function rimModel(root) {
+  root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material) && !o.material.userData.rim) addRim(o.material); });
+}
+
+// ---- moving surfaces ---------------------------------------------------------------
+// Lava pools glow in slow waves, the water of the swamp puddles shimmers. Both on the graphics card, on
+// the decoration's own material (wind time drives them, so they stand still while the wind is off).
+export function surfaceMaterial(base, kind) {
+  const m = base.clone();
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWindTime = windTime;
+    sh.vertexShader = 'varying vec3 vSurf;\n' + sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vSurf = vec3( ( instanceMatrix * vec4( position, 1.0 ) ).xz, position.y );
+      #else
+        vSurf = position;
+      #endif`,
+    );
+    const wave = kind === 'lava'
+      ? `float sw = sin( vSurf.x * 1.7 + uWindTime * 1.3 ) * sin( vSurf.y * 1.9 - uWindTime * 1.1 );
+         diffuseColor.rgb *= 0.78 + 0.32 * ( sw * 0.5 + 0.5 ) + 0.12 * sin( uWindTime * 2.1 + vSurf.x );`
+      : `float sw = sin( vSurf.x * 2.6 + uWindTime * 1.6 ) * sin( vSurf.y * 2.9 - uWindTime * 1.2 );
+         if ( vSurf.z > 0.055 ) diffuseColor.rgb += vec3( 0.05, 0.09, 0.09 ) * pow( sw * 0.5 + 0.5, 6.0 );`;
+    sh.fragmentShader = 'uniform float uWindTime;\nvarying vec3 vSurf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + wave);
+  };
+  m.customProgramCacheKey = () => 'noctis-surface-' + kind;
+  return m;
 }

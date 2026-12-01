@@ -1,4 +1,4 @@
-// Bloom for the glowing effects (graphics preset "ultra"): sparks, flares,
+// Bloom for the glowing effects (graphics presets "high" (lite: from a quarter size image) and "ultra"): sparks, flares,
 // slashes, rings, glowing runes and auras are drawn a second time on their
 // own into a small image, blurred at three sizes and laid over the frame. The
 // rest of the scene is not touched, so the hunter's silhouette behind trees
@@ -33,8 +33,10 @@ void main() {
 const target = () => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType });
 
 export class Bloom {
-  constructor(renderer, strength = 0.85) {
+  // shift: the glow image is 1/2 (1) or 1/4 (2, 'lite' on High) of the screen
+  constructor(renderer, strength = 0.85, shift = 1) {
     this.r = renderer;
+    this.shift = shift;
     this.src = target();
     this.lv = [target(), target(), target()]; // 1/2, 1/4, 1/8 of the screen
     this.tmp = [target(), target(), target()];
@@ -60,7 +62,7 @@ export class Bloom {
 
   resize() {
     this.r.getDrawingBufferSize(this._size);
-    const w = Math.max(2, this._size.x >> 1), h = Math.max(2, this._size.y >> 1);
+    const w = Math.max(2, this._size.x >> this.shift), h = Math.max(2, this._size.y >> this.shift);
     if (w === this.w && h === this.h) return;
     this.w = w; this.h = h;
     this.src.setSize(w, h);
@@ -77,7 +79,7 @@ export class Bloom {
     scene.traverse((o) => {
       const m = o.material;
       if (!m || Array.isArray(m)) return;
-      if (m.blending === THREE.AdditiveBlending || o.userData.glow || m.userData.glow) o.layers.enable(GLOW_LAYER);
+      if (!o.userData.noGlow && (m.blending === THREE.AdditiveBlending || o.userData.glow || m.userData.glow)) o.layers.enable(GLOW_LAYER);
     });
   }
 

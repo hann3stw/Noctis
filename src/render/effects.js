@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { sectorGeometry } from './geo.js';
 import { gfx } from '../core/settings.js';
+import { CONFIG } from '../config.js';
 
 const MAX_PARTICLES = 480;
 const MAX_BLOBS = 256;
@@ -13,6 +14,7 @@ const MAX_SLASHES = 10;
 const MAX_RINGS = 20;
 const MAX_SPARKS = 520;
 const MAX_FLARES = 64;
+const MAX_POOLS = 24; // glows on the ground (the small flashes of light)
 
 // soft round spot, white in the middle: flares, sparks and the blob shadows
 let glowTex = null;
@@ -213,6 +215,21 @@ export class Effects {
     this.fData = new Float32Array(MAX_FLARES * 10); // x y z size grow life max r g b
     this.fNext = 0;
 
+    // --- pools of glow on the ground: small flashes light the ground this way instead of with a real light
+    // (every real light makes every lit material dearer; see light())
+    {
+      const g = new THREE.PlaneGeometry(1, 1);
+      g.rotateX(-Math.PI / 2);
+      this.gMesh = dynamicInstanced(g, glowMat(), MAX_POOLS, true);
+      this.gMesh.renderOrder = 2;
+      this.gMesh.userData.noGlow = true; // lights the ground, does not shine itself (render/bloom.js)
+      scene.add(this.gMesh);
+      this.gData = new Float32Array(MAX_POOLS * 8); // x z size life max r g b
+      this.gNext = 0;
+      const a = this.gMesh.instanceMatrix.array;
+      for (let i = 0; i < MAX_POOLS; i++) { a[i * 16 + 5] = 1; }
+    }
+
     // --- flashes of real light (they light up the ground and the enemies)
     this.scene = scene;
     this.lights = [];
@@ -300,15 +317,26 @@ export class Effects {
     this.lightNext = 0;
   }
 
-  // a short burst of real light at a point
+  // a glow on the ground that fades (looks like a small flash lighting the ground, costs one instance)
+  pool(x, z, size, color, dur = 0.35, strength = 1) {
+    const d = this.gData, o = this.gNext * 8;
+    this.gNext = (this.gNext + 1) % MAX_POOLS;
+    _c.setHex(color);
+    d[o] = x; d[o + 1] = z; d[o + 2] = size; d[o + 3] = d[o + 4] = dur;
+    d[o + 5] = _c.r * strength; d[o + 6] = _c.g * strength; d[o + 7] = _c.b * strength;
+  }
+
+  // A short burst of light at a point. Only big flashes (range from CONFIG.graphics.bigLight on) take one of
+  // the few real lights; small ones (and big ones when every light is busy with a stronger one) glow on the ground.
   light(x, y, z, color, intensity = 60, range = 10, dur = 0.35) {
-    if (!this.lights.length) return;
+    const glow = () => this.pool(x, z, range * 1.1, color, dur * 1.2, Math.min(0.8, 0.2 + intensity / 150));
+    if (!this.lights.length || range < CONFIG.graphics.bigLight) { glow(); return; }
     // the strongest flash wins when every light is busy
     let l = this.lights[this.lightNext];
     this.lightNext = (this.lightNext + 1) % this.lights.length;
     if (l.userData.life > 0 && l.userData.peak > intensity) {
       const weakest = this.lights.reduce((a, b) => (b.intensity < a.intensity ? b : a));
-      if (weakest.intensity > intensity) return;
+      if (weakest.intensity > intensity) { glow(); return; }
       l = weakest;
     }
     l.color.setHex(color);
@@ -531,6 +559,25 @@ export class Effects {
       this.fMesh.count = k;
       this.fMesh.instanceMatrix.needsUpdate = true;
       this.fMesh.instanceColor.needsUpdate = true;
+    }
+    // glows on the ground
+    {
+      const gd = this.gData, gm = this.gMesh.instanceMatrix.array, gc = this.gMesh.instanceColor.array;
+      let k = 0;
+      for (let i = 0; i < MAX_POOLS; i++) {
+        const o = i * 8;
+        if (gd[o + 3] <= 0) continue;
+        gd[o + 3] -= dt;
+        if (gd[o + 3] <= 0) continue;
+        const f = gd[o + 3] / gd[o + 4], sz = gd[o + 2] * (1.15 - 0.15 * f), m = k * 16;
+        gm[m] = sz; gm[m + 10] = sz; gm[m + 12] = gd[o]; gm[m + 13] = 0.06; gm[m + 14] = gd[o + 1];
+        const a = f * f * 0.9;
+        gc[k * 3] = gd[o + 5] * a; gc[k * 3 + 1] = gd[o + 6] * a; gc[k * 3 + 2] = gd[o + 7] * a;
+        k++;
+      }
+      this.gMesh.count = k;
+      this.gMesh.instanceMatrix.needsUpdate = true;
+      this.gMesh.instanceColor.needsUpdate = true;
     }
     // flashes of light
     for (const l of this.lights) {

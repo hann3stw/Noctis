@@ -315,7 +315,7 @@ function voidCrystal() {
 // tint: 'shade' = slight brightness variation, 'flower' = random petal colour
 // glow: drawn unlit, so it shines in the dark
 // wind = how far the top of the model sways (render/atmosphere.js); shadow: false = too small to cast a
-// real shadow (fewer objects in the shadow pass)
+// real shadow (fewer objects in the shadow pass); surface = the water shimmers, the lava glows in waves
 export const DECOR = {
   grass: { build: grass, collide: 0, scale: [0.8, 1.5], tint: 'shade', wind: 0.13, shadow: false },
   flower: { build: flower, collide: 0, scale: [0.8, 1.3], tint: 'flower', wind: 0.1, shadow: false },
@@ -326,7 +326,7 @@ export const DECOR = {
   fern: { build: fern, collide: 0, scale: [0.8, 1.4], tint: 'shade', wind: 0.11, shadow: false },
   mushroom: { build: mushroomDecor, collide: 0, scale: [0.8, 1.6], tint: 'shade', shadow: false },
   reed: { build: reed, collide: 0, scale: [0.8, 1.3], tint: 'shade', wind: 0.17, shadow: false },
-  puddle: { build: puddle, collide: 0, scale: [0.7, 1.6], tint: 'shade', shadow: false },
+  puddle: { build: puddle, collide: 0, scale: [0.7, 1.6], tint: 'shade', shadow: false, surface: 'water' },
   deadTree: { build: deadTree, collide: 0.4, scale: [0.8, 1.3], tint: 'shade', wind: 0.07 },
   glowShroom: { build: glowShroom, collide: 0, scale: [0.8, 1.6], tint: 'shade', glow: true },
   dryGrass: { build: dryGrass, collide: 0, scale: [0.8, 1.5], tint: 'shade', wind: 0.13, shadow: false },
@@ -339,7 +339,7 @@ export const DECOR = {
   iceRock: { build: iceRock, collide: 0.95, scale: [0.6, 1.4], tint: 'shade' },
   ash: { build: ash, collide: 0, scale: [0.8, 1.5], tint: 'shade', shadow: false },
   basalt: { build: basalt, collide: 0.9, scale: [0.7, 1.3], tint: 'shade' },
-  lavaPool: { build: lavaPool, collide: 0, scale: [0.7, 1.5], tint: 'shade', glow: true },
+  lavaPool: { build: lavaPool, collide: 0, scale: [0.7, 1.5], tint: 'shade', glow: true, surface: 'lava' },
   charredTree: { build: charredTree, collide: 0.4, scale: [0.8, 1.3], tint: 'shade', wind: 0.05 },
   emberCrystal: { build: emberCrystal, collide: 0.5, scale: [0.7, 1.3], tint: 'shade', glow: true },
   shardCrystal: { build: shardCrystal, collide: 0.55, scale: [0.7, 1.5], tint: 'shade', glow: true },

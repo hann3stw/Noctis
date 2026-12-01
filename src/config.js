@@ -19,6 +19,8 @@ export const CONFIG = {
     //   decor      average decoration pieces per chunk
     //   light      sky, ground and sun colour while the player is in the zone; haze = colour of the
     //              distance haze, exposure = brightness of the tone mapping (render/atmosphere.js)
+    //   motes      the mood particles of the zone (render/motes.js): colour, drift per second [x, y, z],
+    //              wobble, blink (0..1), size, height of the layer, share (of the preset's count), glow
     zones: [
       {
         id: 'meadow', rank: 'E', inner: 20, outer: 280,
@@ -28,6 +30,7 @@ export const CONFIG = {
         enemyTypes: ['gloomfang', 'thornspitter', 'tuskboar'],
         boss: 'thornmaw', gateColor: 0x8a4dff,
         light: { sky: 0xb9c4ff, ground: 0x2a2238, sun: 0xfff0d8, sky_i: 1.5, haze: 0x2c3448, exposure: 1.05 },
+        motes: { color: 0xd8ff70, vel: [0.15, 0.05, 0.1], wobble: 0.9, blink: 1, size: 0.17, height: 3, glow: 1.2 },
       },
       {
         id: 'forest', rank: 'D', inner: 280, outer: 520,
@@ -37,6 +40,7 @@ export const CONFIG = {
         enemyTypes: ['mossback', 'hollowArcher', 'antlerstag'],
         boss: 'barkhide', gateColor: 0x40e080,
         light: { sky: 0xa8d0b0, ground: 0x1e2a1e, sun: 0xf0f0c8, sky_i: 1.35, haze: 0x1a2e26, exposure: 1.0 },
+        motes: { color: 0x9aff9a, vel: [0.1, 0.04, 0.12], wobble: 0.8, blink: 1, size: 0.2, height: 3.5, glow: 1.1 },
       },
       {
         id: 'swamp', rank: 'C', inner: 520, outer: 760,
@@ -46,6 +50,7 @@ export const CONFIG = {
         enemyTypes: ['bogshambler', 'sporemother', 'mirecrawler'],
         boss: 'mireMatriarch', gateColor: 0x9ad040,
         light: { sky: 0xa0b890, ground: 0x24281a, sun: 0xd8e0b0, sky_i: 1.25, haze: 0x26301e, exposure: 0.95 },
+        motes: { color: 0x9adf70, vel: [0.12, 0.12, -0.06], wobble: 0.6, blink: 0.4, size: 0.18, height: 3 },
       },
       {
         id: 'ruins', rank: 'B', inner: 760, outer: 1000,
@@ -55,6 +60,7 @@ export const CONFIG = {
         enemyTypes: ['sentinel', 'acolyte', 'ruinhound'],
         boss: 'hollowKing', gateColor: 0xffc030,
         light: { sky: 0xffd8b0, ground: 0x3a2a24, sun: 0xffc890, sky_i: 1.4, haze: 0x3a2e28, exposure: 1.0 },
+        motes: { color: 0xd8c0a0, vel: [0.6, 0.02, 0.25], wobble: 0.3, size: 0.13, height: 4, share: 0.8, glow: 0.7 },
       },
       {
         id: 'ice', rank: 'A', inner: 1000, outer: 1240,
@@ -64,6 +70,7 @@ export const CONFIG = {
         enemyTypes: ['frostTroll', 'iceWisp', 'snowram'],
         boss: 'rimeclaw', gateColor: 0x30d0ff,
         light: { sky: 0xc8e0ff, ground: 0x506070, sun: 0xffffff, sky_i: 1.1, haze: 0x56687e, exposure: 0.95 },
+        motes: { color: 0xffffff, vel: [0.35, -0.9, 0.15], wobble: 0.4, size: 0.16, height: 9, share: 1.3, glow: 0.85 },
       },
       {
         id: 'volcano', rank: 'S', inner: 1240, outer: 1480,
@@ -73,6 +80,7 @@ export const CONFIG = {
         enemyTypes: ['magmaBrute', 'emberImp', 'cinderhound'],
         boss: 'pyrelord', gateColor: 0xff4050,
         light: { sky: 0xffa880, ground: 0x402018, sun: 0xffb890, sky_i: 1.6, haze: 0x3a1410, exposure: 1.05 },
+        motes: { color: 0xff7a30, vel: [0.15, 0.8, 0.1], wobble: 0.5, blink: 0.5, size: 0.17, height: 7, glow: 1.3 },
       },
       {
         id: 'shardwaste', rank: 'SS', inner: 1480, outer: 1720,
@@ -82,6 +90,7 @@ export const CONFIG = {
         enemyTypes: ['shardGolem', 'prismWisp', 'glassStalker'],
         boss: 'crystalTyrant', gateColor: 0xd080ff,
         light: { sky: 0xe0c8ff, ground: 0x3a2a48, sun: 0xffe8ff, sky_i: 1.4, haze: 0x30264a, exposure: 1.0 },
+        motes: { color: 0xff9ae0, vel: [0.1, 0.15, 0.1], wobble: 0.5, blink: 1, size: 0.16, height: 4 },
       },
       {
         id: 'stormspire', rank: 'SSS', inner: 1720, outer: 1960,
@@ -91,6 +100,7 @@ export const CONFIG = {
         enemyTypes: ['stormBrute', 'voltWisp', 'thunderhorn'],
         boss: 'stormcaller', gateColor: 0x50d0ff,
         light: { sky: 0xa8c0e8, ground: 0x1e2430, sun: 0xd8e8ff, sky_i: 1.25, haze: 0x1e2638, exposure: 1.0 },
+        motes: { color: 0x9ad8ff, vel: [0.9, 0.05, 0.4], wobble: 0.3, blink: 0.8, size: 0.14, height: 5 },
       },
       {
         id: 'bonefield', rank: 'L', inner: 1960, outer: 2200,
@@ -100,6 +110,7 @@ export const CONFIG = {
         enemyTypes: ['boneColossus', 'gravePriest', 'ribHound'],
         boss: 'titanLich', gateColor: 0x80ff90,
         light: { sky: 0xc8d8c0, ground: 0x2a2e24, sun: 0xe8f0d8, sky_i: 1.2, haze: 0x2a2a24, exposure: 1.0 },
+        motes: { color: 0xc8c8b0, vel: [0.3, 0.05, 0.2], wobble: 0.4, size: 0.13, height: 4, share: 0.8, glow: 0.6 },
       },
       {
         id: 'voidthrone', rank: 'M', inner: 2200, outer: 2440,
@@ -109,6 +120,7 @@ export const CONFIG = {
         enemyTypes: ['voidKnight', 'voidEye', 'nightmare'],
         boss: 'voidSovereign', gateColor: 0xb070ff,
         light: { sky: 0xb8a0ff, ground: 0x1a1028, sun: 0xe0d0ff, sky_i: 1.5, haze: 0x1a0f2c, exposure: 1.05 },
+        motes: { color: 0xb070ff, vel: [0.05, 0.35, 0.05], wobble: 0.6, blink: 0.6, size: 0.2, height: 6, glow: 1.2 },
       },
     ],
   },
@@ -1409,15 +1421,20 @@ export const CONFIG = {
     bloom: 0.7, // strength of the glow on "ultra"
     // distance haze (render/atmosphere.js): starts 'near' units from the camera, full at 'far'. The camera
     // sees the ground from about 25 (bottom of the screen) to 45 units (top), so the haze tints the top.
+    bigLight: 12, // flashes of light reaching this far take a real light; smaller ones glow on the ground (render/effects.js)
+    rim: { color: 0xb8b0ff, strength: 0.28 }, // light along the outline of the characters (render/atmosphere.js)
+    motes: { color: 0xffffff, vel: [0.2, 0.05, 0.1], wobble: 0.5, size: 0.15, height: 4 }, // zones without their own
     haze: { near: 30, far: 82, color: 0x0d0a16, exposure: 1, tone: 'soft', knee: 0.72, saturation: 1.1 }, // exposure: times the zone's; knee / saturation: of 'soft'
     presets: {
       // lights = flashes of real light at once; shadowMap / shadowRange = size
       // and area of the sun's shadow map; bloom = glowing effects shine; tone = filmic tone mapping,
-      // haze = distance haze in the zone's colour, wind = plants sway (render/atmosphere.js)
-      low: { pixelRatio: 1, particles: 0.4, decorRadius: 44, renderRadius: 30, shadows: true, lights: 1, tone: true, haze: true, wind: false },
-      medium: { pixelRatio: 1.25, particles: 0.7, decorRadius: 56, renderRadius: 34, shadows: true, lights: 3, tone: true, haze: true, wind: true },
-      high: { pixelRatio: 1.75, particles: 1, decorRadius: 64, renderRadius: 38, shadows: true, realShadows: true, shadowMap: 1536, shadowRange: 26, lights: 4, tone: true, haze: true, wind: true },
-      ultra: { pixelRatio: 3, particles: 1.6, decorRadius: 76, renderRadius: 46, shadows: true, realShadows: true, shadowMap: 3072, shadowRange: 34, lights: 8, bloom: true, tone: true, haze: true, wind: true },
+      // haze = distance haze in the zone's colour, wind = plants sway, rim = light on the outline of the
+      // characters (render/atmosphere.js), motes = mood particles of the zone (render/motes.js);
+      // bloom 'lite' = the glow from a smaller image (cheaper); lights = only big flashes, small ones glow on the ground
+      low: { pixelRatio: 1, particles: 0.4, decorRadius: 44, renderRadius: 30, shadows: true, lights: 1, tone: true, haze: true, wind: false, rim: true, motes: 0 },
+      medium: { pixelRatio: 1.25, particles: 0.7, decorRadius: 56, renderRadius: 34, shadows: true, lights: 2, tone: true, haze: true, wind: true, rim: true, motes: 40 },
+      high: { pixelRatio: 1.75, particles: 1, decorRadius: 64, renderRadius: 38, shadows: true, realShadows: true, shadowMap: 1536, shadowRange: 26, lights: 3, bloom: 'lite', tone: true, haze: true, wind: true, rim: true, motes: 70 },
+      ultra: { pixelRatio: 3, particles: 1.6, decorRadius: 76, renderRadius: 46, shadows: true, realShadows: true, shadowMap: 3072, shadowRange: 34, lights: 5, bloom: true, tone: true, haze: true, wind: true, rim: true, motes: 110 },
     },
   },
 

@@ -90,6 +90,16 @@ HTTPS (or localhost) for offline mode and installing.
   that sway in the wind (moved on the graphics card) and decoration that is baked
   darker towards its foot when it is built. Presets switch them with `tone`,
   `haze` and `wind` (no wind on Low).
+- Mood particles per zone (`src/render/motes.js`, `motes` of the zones): fireflies,
+  spores, dust, snow, embers, sparks, void motes. One Points mesh around the hunter,
+  moved completely on the graphics card (one draw call). Count per preset (`motes`, none on Low).
+- A soft rim light on the outline of the hunter, the shadows and the enemies
+  (`graphics.rim`), lava pools that glow in waves and swamp water that shimmers.
+- Bloom from High on: 'lite' builds the glow from a quarter size image (Ultra: half size).
+- Only big flashes (range from `graphics.bigLight` on) take one of the real point
+  lights (Low 1, Medium 2, High 3, Ultra 5); small ones light the ground with a
+  fading glow instead. Every real light makes every lit material dearer.
+- The camp's tents, crates, altar and fire pit are one mesh.
 - Small plants (grass, flowers, ferns, reeds ...) cast no real shadow
   (`shadow: false` in `DECOR`): about 15-20 % fewer draw calls and triangles on
   High (meadow 175 -> 142 draw calls, 173k -> 149k triangles).
