@@ -26,6 +26,10 @@ export function selectionGrade(n) {
   const L = C().selections[n - 1];
   return L === undefined ? CONFIG.levels.rankNames.length - 1 : rankOf(L);
 }
+
+// share of the next rarity a card without a new skill gives each skill in the slots
+export const UNDERSTAND = 0.5;
+
 export function selectionWeight(n) {
   const g = selectionGrade(n);
   if (g === 0) return C().firstWeight;
@@ -579,6 +583,9 @@ export class Paths {
       const P = this.game.player;
       P.learn(cls.sk);
       if (!P.slots.includes(cls.sk)) this.game.pendingReplace = cls.sk;
+    } else if (this.game.mastery && this.game.mastery.understand) {
+      // a card without a new skill deepens the understanding of the skills in the slots (their rarity)
+      this.game.mastery.understand(this.game.player.slots, UNDERSTAND);
     }
     this.offer = null;
     this.dirty = true;

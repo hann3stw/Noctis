@@ -181,6 +181,14 @@ HTTPS (or localhost) for offline mode and installing.
   goes straight into a free slot; when all are full the Path asks which one it
   replaces (the old one stays learned and can be put back in the camp). Fifth
   skill button: key T.
+- Skill rarity like in the books (`core/mastery.js` TIERS): Inferior, Common,
+  Uncommon, Rare, Epic, Ancient, Legendary, Mythical, Divine. Kills with a skill
+  raise it; a selection card without a new skill gives the skills in the slots
+  half a rarity step (insight). Up to Ancient each rarity adds a little power and
+  a shorter cooldown; from Rare on each one changes the shape instead
+  (`combat/skills.js` SHAPE: cones wider, lines wider and longer, areas bigger,
+  self skills last longer). Perks at Rare and Ancient. Older mastery shows its
+  rarity at once.
 - Stats like in the books: every level brings race stats (on all five), class
   stats (on the class's main stats, `progression.classStats`) and free points,
   more in every grade (`raceStats`, `classStatsPerLevel`, `pointsPerLevel`);

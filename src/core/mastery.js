@@ -6,7 +6,12 @@
 import { t } from '../strings.js';
 import { runesOf } from './runes.js';
 
-const LEVELS = [15, 50, 120, 250, 500]; // points for level 1 .. 5 (a kill with the skill = 1, a cast = 0.2)
+// points for level 1 .. 8 (a kill with the skill = 1, a cast = 0.2). The level is the rarity of the skill, like in
+// the books: Inferior (0), Common, Uncommon, Rare, Epic, Ancient, Legendary, Mythical, Divine (8).
+const LEVELS = [15, 50, 120, 250, 500, 1100, 2400, 5000];
+export const TIERS = ['inferior', 'common', 'uncommon', 'rare', 'epic', 'ancient', 'legendary', 'mythical', 'divine'];
+export const SHAPE_FROM = 3; // from Rare on every rarity changes the shape of the skill (combat/skills.js)
+export const POWER_LEVELS = 5; // power and cooldown grow up to Ancient; above that only the shape changes
 const PICK_AT = [3, 5]; // levels that give a perk to pick
 const DODGE_AT = [60, 250, 700, 1800, 4000]; // dodges for dodge level 1 .. 5
 const WINDOW = 3; // seconds after a cast in which a kill counts for the skill
@@ -56,6 +61,23 @@ export class Mastery {
     return lv >= LEVELS.length ? 0 : Math.ceil(LEVELS[lv] - (this.xp[id] || 0));
   }
 
+  // the rarity of a skill (index into TIERS)
+  tier(id) {
+    return this.level(id);
+  }
+
+  // understanding from a skill selection (core/paths.js): the skills in the slots get a part of their next level
+  understand(ids, share = 0.35) {
+    for (const id of ids) {
+      if (!id) continue;
+      const lv = this.level(id);
+      if (lv >= LEVELS.length) continue;
+      const before = lv;
+      this.xp[id] = (this.xp[id] || 0) + share * (LEVELS[lv] - (lv ? LEVELS[lv - 1] : 0));
+      if (this.level(id) > before) { this.ver++; this.game.hud.toast(t('mastery.skillUp', { skill: t('skill.' + id), tier: t('tier.' + TIERS[this.level(id)]) })); }
+    }
+  }
+
   perkList(id) {
     return this.perks[id] || [];
   }
@@ -100,7 +122,7 @@ export class Mastery {
     if (lv > before) {
       this.ver++;
       const g = this.game;
-      g.hud.toast(t('mastery.up', { skill: t('skill.' + r.id), lv }) + (this.pending(r.id) > 0 ? ' · ' + t('mastery.pickWaits') : ''));
+      g.hud.toast(t('mastery.skillUp', { skill: t('skill.' + r.id), tier: t('tier.' + TIERS[lv]) }) + (this.pending(r.id) > 0 ? ' · ' + t('mastery.pickWaits') : ''));
     }
   }
 

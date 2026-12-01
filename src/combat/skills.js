@@ -1,7 +1,7 @@
 // Skills and ultimates. Every skill is one case below; its numbers live in
 // CONFIG.skills / CONFIG.ultimates.
 import { CONFIG } from '../config.js';
-import { POWER_PER_LEVEL, COOLDOWN_PER_LEVEL } from '../core/mastery.js';
+import { POWER_PER_LEVEL, COOLDOWN_PER_LEVEL, POWER_LEVELS, SHAPE_FROM } from '../core/mastery.js';
 import { hitArc, hitCircle, hitLine, playerHit, chainHit, setHitMelee } from './weapons.js';
 import { runAbility } from './abilities.js';
 import { SWEEP, EXPAND, FLASH } from '../render/effects.js';
@@ -111,11 +111,14 @@ export function skillDef(id) {
   let d = runed.get(key);
   if (!d) {
     d = { ...base };
-    // mastery: every level a little more power and a shorter cooldown
+    // mastery: every level up to Ancient a little more power and a shorter cooldown
     if (mlv) {
-      if (typeof d.power === 'number') d.power = Math.round(d.power * (1 + POWER_PER_LEVEL * mlv) * 100) / 100;
-      if (typeof d.cooldown === 'number') d.cooldown = Math.round(d.cooldown * (1 - COOLDOWN_PER_LEVEL * mlv) * 100) / 100;
+      const pl = Math.min(mlv, POWER_LEVELS);
+      if (typeof d.power === 'number') d.power = Math.round(d.power * (1 + POWER_PER_LEVEL * pl) * 100) / 100;
+      if (typeof d.cooldown === 'number') d.cooldown = Math.round(d.cooldown * (1 - COOLDOWN_PER_LEVEL * pl) * 100) / 100;
     }
+    // rarity: from Rare on the skill changes its shape (no more damage)
+    shapeByTier(d, mlv - SHAPE_FROM + 1);
     // the kinds: the runes worn, then the perks picked by mastery (as strong as a rune without Rune Workshop levels)
     for (const kind of [...(r ? r.split('+') : []), ...perks]) {
       const mods = RUNE_KINDS[kind] || {};
@@ -129,6 +132,22 @@ export function skillDef(id) {
     }
     runed.set(key, d);
   }
+  return d;
+}
+
+// What a rarity from Rare on changes, per aim (n = steps above Uncommon, 1 at Rare .. 6 at Divine):
+// a cone grows wider, a line wider and longer, a blow on a point bigger, a skill around oneself lasts longer.
+export const SHAPE = {
+  arc: { arcDeg: 0.1, range: 0.04 },
+  line: { width: 0.12, range: 0.05 },
+  point: { radius: 0.08, range: 0.03 },
+  self: { duration: 0.08, radius: 0.06 },
+};
+export function shapeByTier(d, n) {
+  if (n <= 0) return d;
+  const S = SHAPE[d.aim] || {};
+  for (const k in S) if (typeof d[k] === 'number') d[k] = Math.round(d[k] * (1 + S[k] * n) * 100) / 100;
+  if (d.arcDeg) d.arcDeg = Math.min(d.arcDeg, 300);
   return d;
 }
 

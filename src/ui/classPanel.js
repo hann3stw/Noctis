@@ -13,6 +13,7 @@ import { identityOf } from '../core/classComponents.js';
 import { AFFINITIES } from '../core/affinities.js';
 import { familyOf, mechanicOf } from '../core/classComponents.js';
 import { t } from '../strings.js';
+import { TIERS } from '../core/mastery.js';
 import { play } from '../core/sfx.js';
 import { flashClass } from '../core/format.js';
 
@@ -96,7 +97,7 @@ export function classTreeHtml(g, carried = '') {
   let gs = '';
   if (G) {
     const has = g.player.known.includes(G.skill), lv = g.mastery.level(G.quest.mastery);
-    gs = `<p class="tr-guar">${has ? t('tree.guarHave', { skill: t('skill.' + G.skill) }) : t('tree.guar', { skill: t('skill.' + G.skill), quest: t('skill.' + G.quest.mastery), lv, need: G.quest.level, rank: RN[G.rank] })}</p>`;
+    gs = `<p class="tr-guar">${has ? t('tree.guarHave', { skill: t('skill.' + G.skill) }) : t('tree.guar', { skill: t('skill.' + G.skill), quest: t('skill.' + G.quest.mastery), lv: t('tier.' + TIERS[lv]), need: t('tier.' + TIERS[G.quest.level]), rank: RN[G.rank] })}</p>`;
   }
   return `${head}${historyHtml(g)}${gs}
     <h4>${t('tree.evolutions')}</h4><div class="tr-evo">${evo}</div>
