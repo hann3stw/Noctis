@@ -919,7 +919,13 @@ export const CONFIG = {
   //   unlocks  mechanics a class of this core brings from that stage on
   // live = the unlocks that exist in the game so far.
   paths: {
-    stages: [1, 2, 3, 4, 5, 6, 7, 8, 9], // rank indexes (0 = E) at which a pick is due: D C B A S SS SSS L M
+    stages: [1, 2, 3, 4, 5, 6, 7, 8, 9], // (older worlds) one pick per grade index from E on
+    // The skill selections, like in the books: the levels at which a pick of the Path (with a skill) is due.
+    // F every 5, E every 10, D every 20, C and B every 30, A every 40, S every 50, the divine circles every 30.
+    // Each pick weighs 1 / (picks of its grade), so the Path is as strong per grade as it was with one pick per
+    // grade (F: 0.25 each); keystones, combos and sockets count the weights.
+    selections: [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 120, 140, 160, 180, 230, 260, 290, 320, 380, 410, 440, 470, 540, 580, 620, 660, 700, 800, 850, 900, 950, 1030, 1060, 1130, 1160, 1230, 1260, 1290],
+    firstWeight: 0.25, // weight of a pick in grade F (there was none before)
     stageScale: 0.06, // a later stage is stronger: 1 + stageScale x (stage - 1)
     rarityMult: [1, 1.15, 1.3, 1.5, 1.8], // Common .. Legendary
     modShare: 0.5,

@@ -285,19 +285,8 @@ test('every rune of a new skill changes something it really has (not only its ma
   }
 });
 
-test('loot: the second class skill can drop even with a full skill cap', async () => {
+test('loot: skills never drop (they come from the class and the skill selections)', async () => {
   const { rollLoot, setLootClass } = await import('../src/core/items.js');
   setLootClass('berserker');
-  // a Berserker at grade D (rank index 2, where its skills drop) that already knows many skills
-  const RL = (await import('../src/config.js')).CONFIG.levels.rankLevels, inC = RL[2] + 10;
-  const known = ['cleave', 'shieldBash', 'groundSlam', 'shieldRush', 'challengingRoar', 'ironWill', 'shadowWave', 'nightLance', 'daggerRain', 'bladeDance', 'frenzyCleave', 'bloodstorm'];
-  let found = 0;
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(inC, 0, known); if (it.kind === 'skill') { assert.equal(it.type, 'recklessCharge'); found++; } }
-  assert.ok(found > 0);
-  // and never before that grade
-  setLootClass('berserker');
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(RL[2] - 1, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
-  // a Warrior never gets Berserker skills
-  setLootClass('warrior');
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(inC, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
+  for (let k = 0; k < 4000; k++) assert.notEqual(rollLoot(100 + (k % 900), 0, []).kind, 'skill');
 });

@@ -1,6 +1,7 @@
-// The Path of the Necromancer (class tree). At every rank from D to M
-// (CONFIG.paths.stages) the System offers three classes, made from the way the
-// hunter plays (core/profile.js and the army): see options().
+// The Path (class tree), merged into the skill selections of the books: at every selection level
+// (CONFIG.paths.selections) the System offers three cards, made from the way the hunter plays
+// (core/profile.js and the army): see options(). Each card is a pick of a core and brings a skill
+// (a new one of the class, see skillCard). A pick weighs 1 / (selections of its grade).
 //  - A class has a core (the style it comes from: blade, commander, mage, tank,
 //    slayer, delver), maybe a second core (the "mod", a smaller share of its
 //    package) and a rarity. Its bonuses grow with the stage and the rarity.
@@ -13,10 +14,23 @@ import { CONFIG } from '../config.js';
 import { t } from '../strings.js';
 import { play } from './sfx.js';
 import { stepsOf, progName } from './classProgression.js';
+import { rankOf } from './levels.js';
+import { skillOk, skillOpenAt } from './classes.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const C = () => CONFIG.paths;
 const at = (x, lv) => (Array.isArray(x) ? x[lv] : x);
+
+// the grade of the n-th selection (1-based) and the weight of a pick made there
+export function selectionGrade(n) {
+  const L = C().selections[n - 1];
+  return L === undefined ? CONFIG.levels.rankNames.length - 1 : rankOf(L);
+}
+export function selectionWeight(n) {
+  const g = selectionGrade(n);
+  if (g === 0) return C().firstWeight;
+  return 1 / C().selections.filter((l) => rankOf(l) === g).length;
+}
 
 // the nodes of the old Path (before the classes) and the core each one becomes
 const LEGACY = {};
@@ -46,16 +60,23 @@ export class Paths {
     const okClass = (c) => c && cores[c.core] && (!c.mod || cores[c.mod]) && Number.isInteger(c.rarity) && c.rarity >= 0 && c.rarity < C().rarityMult.length && (!c.sp || !!specialOf(c.sp));
     this.chosen = []; // [{ core, mod, rarity, st? }] one per stage
     this.legacy = false; // the picks were converted from the old nodes: a Respec Token is due
-    if (S.v === 2 && Array.isArray(S.chosen)) {
-      this.chosen = S.chosen.filter(okClass).map((c) => ({ core: c.core, mod: c.mod || '', rarity: c.rarity, ...(c.st ? { st: c.st } : {}), ...(c.sp ? { sp: c.sp } : {}) }));
+    if ((S.v === 2 || S.v === 3) && Array.isArray(S.chosen)) {
+      this.chosen = S.chosen.filter(okClass).map((c) => ({ core: c.core, mod: c.mod || '', rarity: c.rarity, ...(c.st !== undefined ? { st: c.st } : {}), ...(c.sp ? { sp: c.sp } : {}), ...(c.w ? { w: c.w } : {}), ...(c.sk ? { sk: c.sk } : {}) }));
       this.legacy = !!S.legacy;
     } else if (Array.isArray(S.chosen)) {
       S.chosen.filter((id) => LEGACY[id]).forEach((id, i) => this.chosen.push({ core: LEGACY[id], mod: '', rarity: 1, st: OLD_STAGES[i] || i + 1 }));
       this.legacy = this.chosen.length > 0;
     }
-    this.chosen = this.chosen.slice(0, C().stages.length);
+    this.chosen = this.chosen.slice(0, C().selections.length);
+    // older worlds (one pick per grade): their picks weigh 1 and stand for as many selections as their weights fill
+    this.carried = Number.isInteger(S.carried) ? S.carried : 0;
+    if (S.v !== 3) {
+      let w = this.chosen.reduce((a, c) => a + (c.w || 1), 0), n = 0;
+      while (w > 1e-6 && n < C().selections.length) { w -= selectionWeight(n + 1); n++; }
+      this.carried = Math.max(0, n - this.chosen.length);
+    }
     // the offer of the stage that is due: { stage, list: [{ core, mod, rarity }] }
-    const o = S.v === 2 && S.offer;
+    const o = (S.v === 2 || S.v === 3) && S.offer;
     this.offer = o && o.stage === this.chosen.length + 1 && Array.isArray(o.list) && o.list.length === 3 && o.list.every(okClass) ? o : null;
     // the cores of the last offer (the next one is never the same three) and the stage that was rolled anew
     this.lastCores = Array.isArray(S.lastCores) ? S.lastCores.filter((c) => cores[c]).slice(0, 3) : [];
@@ -67,28 +88,38 @@ export class Paths {
   }
 
   serialize() {
-    return { v: 2, chosen: this.chosen.map((c) => ({ ...c })), offer: this.offer, legacy: this.legacy, lastCores: [...this.lastCores], rerolled: this.rerolled, lastSp: this.lastSp };
+    return { v: 3, chosen: this.chosen.map((c) => ({ ...c })), carried: this.carried, offer: this.offer, legacy: this.legacy, lastCores: [...this.lastCores], rerolled: this.rerolled, lastSp: this.lastSp };
   }
 
-  // how many picks the hunter's rank has unlocked
+  // how many selections the hunter's level has reached
   unlocked() {
-    const r = this.game.rankIndex;
-    return C().stages.filter((s) => r >= s).length;
+    const lv = this.game.player ? this.game.player.level : 1;
+    return C().selections.filter((l) => lv >= l).length;
   }
 
   // a pick is waiting
   due() {
-    return !this.game.classDue() && this.chosen.length < this.unlocked();
+    return !this.game.classDue() && this.chosen.length + this.carried < this.unlocked();
   }
 
-  // the stage that is due (1 = the first pick)
+  // the selection that is due (1 = the first one; older worlds start after the ones their picks stand for)
   stage() {
-    return this.chosen.length + 1;
+    return this.chosen.length + this.carried + 1;
   }
 
-  // the stage a pick counts as (a converted pick keeps the rank it was made at)
+  // the grade a pick counts as (older picks: the grade index of their stage)
   stageOf(i) {
-    return this.chosen[i].st || i + 1;
+    return this.chosen[i].st !== undefined ? this.chosen[i].st : i + 1;
+  }
+
+  // the weight of pick i (older picks: 1)
+  weightOf(i) {
+    return this.chosen[i].w || 1;
+  }
+
+  // the weight of all picks made
+  weightAll() {
+    return this.chosen.reduce((a, c) => a + (c.w || 1), 0);
   }
 
   // ---- how the hunter plays: every measure 0 .. 1 -------------------------------------------
@@ -136,7 +167,7 @@ export class Paths {
 
   // cores that opened at the rank of this stage and were never picked: they come as "newly found"
   freshCores(st) {
-    const rank = this.stageRank(st);
+    const rank = Math.max(this.stageRank(st), this.game.rankIndex); // (older worlds catch up their selections at their grade)
     return this.cores().filter((c) => C().cores[c].minRank === rank && !this.coreCount(c));
   }
 
@@ -145,9 +176,9 @@ export class Paths {
     return this.chosen.length ? this.chosen[this.chosen.length - 1].core : '';
   }
 
-  // picks of a core so far
+  // picks of a core so far, weighed (one old pick per grade = 1)
   coreCount(core) {
-    return this.chosen.filter((c) => c.core === core).length;
+    return this.chosen.reduce((a, c) => a + (c.core === core ? c.w || 1 : 0), 0);
   }
 
   // Common .. Legendary from how strong the style is: one core strong = Rare, two = Epic,
@@ -190,13 +221,36 @@ export class Paths {
     const same = (c) => this.lastCores.length === 3 && [main, branch, c].every((x) => this.lastCores.includes(x));
     const wild = rest.filter((c) => !avoid.includes(c)).find((c) => !same(c)) || rest.find((c) => !same(c)) || rest[0] || byFit.find((c) => c !== main) || main;
     const mod = (core, c) => (c && c !== core && sc[c] >= 0.4 ? c : '');
-    const make = (core, m, role) => ({ core, mod: m, rarity: this.rarityOf(st, sc[core], m ? sc[m] : 0), role });
+    const make = (core, m, role) => ({ core, mod: m, rarity: this.rarityOf(this.stageRank(st), sc[core], m ? sc[m] : 0), role, w: selectionWeight(st) });
     const list = [make(main, mod(main, branch), 'deepen'), make(branch, mod(branch, main), fresh ? 'new' : 'branch'), make(wild, mod(wild, branch), 'wild')];
     // the Wildcard may carry a special card (a pact, a class card or a synergy), never the same kind twice in a row
-    const sp = st >= 2 && Math.random() < C().specials.chance ? this.pickSpecial() : '';
+    const sp = this.stageRank(st) >= 2 && Math.random() < C().specials.chance * Math.min(1, selectionWeight(st) * 1.5) ? this.pickSpecial() : '';
     if (sp) { list[2].sp = sp; this.lastSp = sp.split(':')[0]; }
     this.lastCores = list.map((c) => c.core);
+    this.skillCards(list, st);
     return list;
+  }
+
+  // ---- the skills of a selection ----------------------------------------------------------
+  // The skills that can still be learned: the skills and ultimates of the class open at the grade of the
+  // selection (the pool loot had before). At least one card brings a new skill while there is one; the
+  // first card (the way on) the skill that fits the core best.
+  skillPool(st) {
+    const g = this.game, P = g.player, cls = g.mainClass, grade = this.stageRank(st);
+    if (!cls || !P) return [];
+    const all = [...Object.keys(CONFIG.skills), ...Object.keys(CONFIG.ultimates)];
+    return all.filter((id) => !P.known.includes(id) && skillOk(id, cls) && skillOpenAt(id, grade) && !(CONFIG.skills[id] && CONFIG.skills[id].forge));
+  }
+
+  skillCards(list, st) {
+    const pool = this.skillPool(st).slice();
+    // a stable order: the skills of the class itself first, then the others (seeded by the selection)
+    const seed = (st * 7919) % 97;
+    pool.sort((a, b) => ((a.length * 31 + seed) % 17) - ((b.length * 31 + seed) % 17) || (a < b ? -1 : 1));
+    for (let i = 0; i < list.length && pool.length; i++) {
+      if (i > 0 && Math.random() < 0.35 && pool.length < 3) break; // late in a grade: not every card needs one
+      list[i].sk = pool.shift();
+    }
   }
 
   // ---- special cards ----------------------------------------------------------------------
@@ -272,20 +326,20 @@ export class Paths {
 
   // ---- names, bonuses, rules ------------------------------------------------------------
   nameOf(cls, n) {
-    const base = t('class.n.' + cls.core + '.' + Math.min(9, Math.max(1, n)));
+    const base = t('class.n.' + cls.core + '.' + Math.min(9, Math.max(1, Math.ceil(n - 1e-9))));
     return cls.mod ? t('class.mod.' + cls.mod) + ' ' + base : base;
   }
 
   // the name of a pick that was made
   chosenName(i) {
     let n = 0;
-    for (let k = 0; k <= i; k++) if (this.chosen[k].core === this.chosen[i].core) n++;
+    for (let k = 0; k <= i; k++) if (this.chosen[k].core === this.chosen[i].core) n += this.weightOf(k);
     return this.nameOf(this.chosen[i], n);
   }
 
   // the name of a class that is offered
   offerName(cls) {
-    return this.nameOf(cls, this.coreCount(cls.core) + 1);
+    return this.nameOf(cls, this.coreCount(cls.core) + (cls.w || 1));
   }
 
   // stage and rarity make a package bigger
@@ -295,7 +349,7 @@ export class Paths {
 
   // a sum of the bonuses (what = 'bonus') or rules of a class: core + the share of the mod
   sumOf(cls, stage, what) {
-    const f = this.factor(cls, stage), out = {};
+    const f = this.factor(cls, stage) * (cls.w || 1), out = {}; // a pick's weight (see selectionWeight)
     const add = (core, share) => {
       const src = C().cores[core][what];
       for (const k in src) out[k] = (out[k] || 0) + src[k] * f * share;
@@ -316,25 +370,25 @@ export class Paths {
   // ---- keystones and combos ------------------------------------------------------------------
   // the keystones a core has reached with n picks: [{ core, at, bonus, rule }]
   keystonesOf(core, n = this.coreCount(core)) {
-    return (C().keystones[core] || []).filter((k) => n >= k[0]).map((k) => ({ core, at: k[0], bonus: k[1] || {}, rule: k[2] || {} }));
+    return (C().keystones[core] || []).filter((k) => n >= k[0] - 1e-9).map((k) => ({ core, at: k[0], bonus: k[1] || {}, rule: k[2] || {} }));
   }
 
   // the keystone the next pick of a core would reach (or null)
   nextKeystone(core) {
-    const n = this.coreCount(core) + 1, k = (C().keystones[core] || []).find((x) => x[0] === n);
+    const now = this.coreCount(core), n = now + selectionWeight(this.stage()) + 1e-9, k = (C().keystones[core] || []).find((x) => x[0] > now + 1e-9 && x[0] <= n);
     return k ? { core, at: k[0], bonus: k[1] || {}, rule: k[2] || {} } : null;
   }
 
   // the combos in force: two picks or more of both of their cores
   combos() {
     const out = [];
-    for (const id in C().combos) { const k = C().combos[id]; if (k.cores.every((c) => this.coreCount(c) >= 2)) out.push(id); }
+    for (const id in C().combos) { const k = C().combos[id]; if (k.cores.every((c) => this.coreCount(c) >= 2 - 1e-9)) out.push(id); }
     return out;
   }
 
   // the combo a pick of this core would complete (or '')
   comboWith(core) {
-    const n = (c) => this.coreCount(c) + (c === core ? 1 : 0);
+    const n = (c) => this.coreCount(c) + (c === core ? selectionWeight(this.stage()) : 0) + 1e-9;
     for (const id in C().combos) { const k = C().combos[id]; if (k.cores.includes(core) && k.cores.every((c) => n(c) >= 2) && !this.combos().includes(id)) return id; }
     return '';
   }
@@ -352,7 +406,7 @@ export class Paths {
     this.chosen.forEach((c, i) => {
       const bo = this.bonusOf(c, this.stageOf(i));
       for (const k in bo) b[k] = (b[k] || 0) + bo[k];
-      for (const k in pb) b[k] = (b[k] || 0) + pb[k];
+      for (const k in pb) b[k] = (b[k] || 0) + pb[k] * this.weightOf(i);
     });
     for (const ks of this.allKeystones()) for (const k in ks.bonus) b[k] = (b[k] || 0) + ks.bonus[k];
     for (const id of this.combos()) { const bo = C().combos[id].bonus; for (const k in bo) b[k] = (b[k] || 0) + bo[k]; }
@@ -423,7 +477,7 @@ export class Paths {
 
   // rune sockets per skill grow with the picks
   runeSockets() {
-    const n = this.chosen.length, s = C().sockets;
+    const n = this.weightAll() + 1e-9, s = C().sockets;
     return 1 + (n >= s[0] ? 1 : 0) + (n >= s[1] ? 1 : 0);
   }
 
@@ -480,13 +534,18 @@ export class Paths {
   // with two options, core/classProgression.js): then each card of the offer brings one of the two options
   // (cards 1 and 3 the first, card 2 the second), and one pick decides both.
   stageRank(stage) {
-    return C().stages[stage - 1];
+    return selectionGrade(stage);
+  }
+
+  // the selection is the first one of its grade: the class step of the grade rides on it
+  firstOfGrade(stage) {
+    return stage === 1 || selectionGrade(stage - 1) !== selectionGrade(stage);
   }
 
   // the class step the due stage carries: { tree, key, node } or null (none, or already decided)
   stepFor(stage = this.stage()) {
     const g = this.game, tree = g.classTree, rank = this.stageRank(stage);
-    if (!tree || rank === undefined || !g.progression) return null;
+    if (!tree || rank === undefined || !g.progression || !this.firstOfGrade(stage)) return null;
     const st = stepsOf(tree, Math.max(rank, 0), g.aff.values(), g.progression).find((s) => s.rank === rank);
     if (!st || !st.node.pick || st.picked) return null;
     return { tree, key: st.key, node: st.node };
@@ -510,9 +569,12 @@ export class Paths {
     const cls = this.options()[i];
     if (!cls) return false;
     const stage = this.stage(), step = auto ? null : this.stepFor(stage), opt = this.stepOption(i, step);
-    this.chosen.push({ core: cls.core, mod: cls.mod, rarity: cls.rarity, ...(cls.sp ? { sp: cls.sp } : {}) });
+    this.chosen.push({ core: cls.core, mod: cls.mod, rarity: cls.rarity, st: this.stageRank(stage), w: selectionWeight(stage), ...(cls.sp ? { sp: cls.sp } : {}), ...(cls.sk ? { sk: cls.sk } : {}) });
+    // the skill of the card is learned at once (into a free slot, else it waits in the skill list)
+    if (cls.sk && !this.game.player.known.includes(cls.sk)) { this.game.player.learn(cls.sk); if (!this.game.player.newSkills.includes(cls.sk)) this.game.player.newSkills.push(cls.sk); }
     this.offer = null;
     this.dirty = true;
+    this.announced = false; // the next selection (older worlds can have several waiting) is announced again
     if (opt) this.game.progression.pick(step.tree, step.key, opt.id, this.stageRank(stage)); // the class step of this rank
     if (this.game.refreshProgression) this.game.refreshProgression();
     this.game.player.recalc();
@@ -567,6 +629,9 @@ export class Paths {
   check() {
     if (!this.due() || this.announced) return;
     this.announced = true;
-    this.game.hud.banner(t('path.ready'), t('path.readySub'));
+    const g = this.game;
+    g.hud.banner(t('path.ready'), t('path.readySub'));
+    // the selection opens by itself when nothing else is going on (no fight, no gate, no other window)
+    if (g.gates.active < 0 && !(g.fightHold > 0) && !g.menu.isOpen && !(g.classPanel && g.classPanel.isOpen) && !(g.evoPanel && g.evoPanel.isOpen)) g.menu.open('path');
   }
 }

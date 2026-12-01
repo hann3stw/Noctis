@@ -167,6 +167,15 @@ HTTPS (or localhost) for offline mode and installing.
   (Steadfast, Focused, Reckless: more class stats, or a price). From the peak of
   D on the trial waits for the evolution quest: clear a Hard or harder gate of
   one's own island.
+- Skill selections like in the books (`paths.selections`): at levels 5, 10, 15,
+  20 (F), every 10 (E), every 20 (D), every 30 (C, B), 40 (A), 50 (S) and 30 in
+  the divine circles the Path offers three cards; each is a pick of a core and
+  most bring a new skill or ultimate of the class (one card always does while
+  there are skills left). Skills no longer drop as loot. A pick weighs
+  1 / (selections of its grade) (F: 0.25), so the Path is as strong per grade as
+  before; keystones, combos and rune sockets count the weights. The class step of
+  a grade rides on its first selection. Older worlds: their picks stand for the
+  selections their weight fills, the rest waits.
 - Stats like in the books: every level brings race stats (on all five), class
   stats (on the class's main stats, `progression.classStats`) and free points,
   more in every grade (`raceStats`, `classStatsPerLevel`, `pointsPerLevel`);

@@ -4389,3 +4389,10 @@ input.shake {
 .evo-title small { color: #c9bde6; }
 #evo-panel h4 { margin: calc(var(--u) * 0.6) 0 0; color: #ffd24a; }
 #evo-panel .cls-grid { flex: none; overflow: visible; }
+
+/* skill selections (ui/menu.js pathView) */
+.pa-skill { display: flex; flex-direction: column; gap: 2px; padding: calc(var(--u) * 0.8) calc(var(--u) * 1); border-radius: calc(var(--u) * 1); background: rgba(125, 240, 255, 0.1); border: 1px solid rgba(125, 240, 255, 0.4); }
+.pa-skill small { color: #7df0ff; }
+.pa-skill b { color: #fff; }
+.pl-dot { display: inline-block; width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); border-radius: 50%; margin-right: 2px; background: currentColor; vertical-align: middle; }
+.pl-pt b small { margin-left: 4px; opacity: 0.8; }

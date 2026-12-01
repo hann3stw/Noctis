@@ -11,7 +11,7 @@ function world(cls = 'necromancer', rank = 9) {
   const g = {
     mainClass: cls, rankIndex: rank, classTree: '', progression: null,
     classDue: () => false, profile: new Profile(), army: { deployed: [] },
-    player: { stats: { int: 5, str: 5 }, maxHp: 100, essence: 1e9, slots: [null, null, null, 'x'], recalc() {} },
+    player: { level: CONFIG.levels.maxLevel, known: [], newSkills: [], learn(id) { this.known.push(id); }, stats: { int: 5, str: 5 }, maxHp: 100, essence: 1e9, slots: [null, null, null, 'x'], recalc() {} },
     hud: { syncSkills() {}, banner() {} }, save() {}, quests: { respecs: 0 }, aff: { values: () => ({}) },
     hasArmy: () => !!(CONFIG.classes.list[cls] && CONFIG.classes.list[cls].army), classMechanic: '', mech: cls,
   };
@@ -145,18 +145,19 @@ test('keystones come at the 2nd, 4th, 6th and 8th pick of a core and really chan
   assert.ok(P.rules().hpRegenMult >= 0); // rules sum without errors
   add('tank', 2);
   assert.ok(P.rules().hpRegenMult >= 0.1); // the sixth: a rule
-  assert.equal(P.nextKeystone('tank'), null); // the 7th pick brings none
   add('tank', 1);
-  assert.equal(P.nextKeystone('tank').at, 8); // the 8th does
+  assert.equal(P.nextKeystone('tank'), null); // a light pick (a selection weighs 1 / picks of its grade) does not reach 8
+  P.chosen.push({ core: 'tank', mod: '', rarity: 1, w: 0.95 }); P.dirty = true;
+  assert.equal(P.nextKeystone('tank').at, 8); // one that crosses 8 does
 });
 
 test('combos need two picks of both cores and show on the card that completes them', () => {
   const g = world('warrior');
   const P = g.path;
-  P.chosen = [{ core: 'blade', mod: '', rarity: 1 }, { core: 'blade', mod: '', rarity: 1 }, { core: 'slayer', mod: '', rarity: 1 }];
+  P.chosen = [{ core: 'blade', mod: '', rarity: 1 }, { core: 'blade', mod: '', rarity: 1 }, { core: 'slayer', mod: '', rarity: 1 }, { core: 'slayer', mod: '', rarity: 1, w: 0.95 }];
   P.dirty = true;
   assert.deepEqual(P.combos(), []);
-  assert.equal(P.comboWith('slayer'), 'executioner');
+  assert.equal(P.comboWith('slayer'), 'executioner'); // the next pick of Slayer fills its 2
   const before = P.totals().crit || 0;
   P.chosen.push({ core: 'slayer', mod: '', rarity: 1 }); P.dirty = true;
   assert.deepEqual(P.combos(), ['executioner']);
@@ -229,4 +230,26 @@ test('every bonus a Path card can show has a text', async () => {
   for (const id in CONFIG.paths.specials.pacts) for (const b in CONFIG.paths.specials.pacts[id].bonus) keys.add(b);
   for (const id in CONFIG.paths.specials.synergies) for (const b in CONFIG.paths.specials.synergies[id].per) keys.add(b);
   for (const k of keys) assert.notEqual(t('path.b.' + k, { v: '+1' }), 'path.b.' + k, k);
+});
+
+test('skill selections: every skill of the class can be learned, one card always brings a new one', async () => {
+  const { selectionGrade } = await import('../src/core/paths.js');
+  const { skillOk, skillOpenAt } = await import('../src/core/classes.js');
+  for (const cls of ['warrior', 'mage', 'rogue', 'cleric', 'ranger', 'necromancer', 'berserker', 'stormcaller', 'beastmaster', 'sentinel']) {
+    const g = world(cls, 0);
+    const P = g.path, all = [...Object.keys(CONFIG.skills), ...Object.keys(CONFIG.ultimates)].filter((id) => skillOk(id, cls) && !(CONFIG.skills[id] && CONFIG.skills[id].forge));
+    for (let n = 1; n <= CONFIG.paths.selections.length; n++) {
+      g.rankIndex = selectionGrade(n);
+      const o = P.options(), open = all.filter((id) => skillOpenAt(id, g.rankIndex) && !g.player.known.includes(id));
+      if (open.length) assert.ok(o.some((c) => c.sk && open.includes(c.sk)), cls + ' selection ' + n + ' offers no new skill');
+      const i = Math.max(0, o.findIndex((c) => c.sk));
+      assert.ok(P.pick(i), cls + ' pick ' + n);
+    }
+    const missing = all.filter((id) => !g.player.known.includes(id));
+    assert.deepEqual(missing, [], cls + ' never offered: ' + missing.join(', '));
+    // the weights: one grade of picks weighs about as much as one pick of the old Path
+    const byGrade = {};
+    P.chosen.forEach((c) => { byGrade[c.st] = (byGrade[c.st] || 0) + c.w; });
+    for (const gr in byGrade) if (+gr > 0) assert.ok(Math.abs(byGrade[gr] - 1) < 1e-6, cls + ' grade ' + gr + ' weighs ' + byGrade[gr]);
+  }
 });

@@ -18,7 +18,7 @@ import { play } from '../core/sfx.js';
 import { skillOk } from '../core/classes.js';
 import { affinityHtml, historyHtml, classTreeHtml, describeOps } from './classPanel.js';
 import { GUARANTEED, stepsOf, progName, STEPS } from '../core/classProgression.js';
-import { raceStatsAt, gradeLabel, gradeName } from '../core/levels.js';
+import { raceStatsAt, gradeLabel, gradeName, rankOf } from '../core/levels.js';
 import { hints } from '../core/hints.js';
 import { campView, campHub, campAct, campSections, campNews, SECTIONS } from './camp.js';
 
@@ -679,7 +679,7 @@ export class Menu {
       const st = Pa.stage(), lvl = Math.min(2, Math.floor(Pa.coreCount(cls.core) / CONFIG.paths.skillStep));
       const un = Pa.unlocksOf(cls, st).map((id) => `<li class="rule">${t('unlock.' + id)}</li>`).join('');
       const opt = Pa.stepOption(i, step);
-      const cs = opt ? `<div class="pa-step"><small>${t('path.withStep', { rank: step.key, step: t('tree.step.' + step.key) })}</small><b>${progName(opt.id)}</b><span>${describeOps(opt.ops).join(' · ')}</span></div>` : '';
+      const cs = opt ? `<div class="pa-step"><small>${t('path.withStep', { rank: CONFIG.levels.rankNames[Pa.stageRank(Pa.stage())], step: t('tree.step.' + step.key) })}</small><b>${progName(opt.id)}</b><span>${describeOps(opt.ops).join(' · ')}</span></div>` : '';
       const role = cls.role ? `<u class="pa-role ${cls.role}">${t('path.role.' + cls.role)}</u>` : '';
       // what this pick reaches: a keystone of the core, a combo of two cores
       const ks = Pa.nextKeystone(cls.core), cb = Pa.comboWith(cls.core);
@@ -687,8 +687,10 @@ export class Menu {
       const extra = (ks ? `<div class="pa-ks"><small>${t('path.keystone', { name: t('keystone.' + ks.core + '.' + ks.at) })}</small><span>${flat(this.pathLines(ks.bonus, ks.rule))}</span></div>` : '')
         + (cb ? `<div class="pa-ks combo"><small>${t('path.combo', { name: t('combo.' + cb) })}</small><span>${flat(this.pathLines(CONFIG.paths.combos[cb].bonus, {}))}</span></div>` : '');
       const spHtml = cls.sp ? this.specialHtml(cls.sp) : '';
+      // the skill this selection brings (a new skill or ultimate of the class)
+      const skHtml = cls.sk ? `<div class="pa-skill"><small>${t(CONFIG.ultimates[cls.sk] ? 'path.newUltimate' : 'path.newSkill')}</small><b>${t('skill.' + cls.sk)}</b></div>` : '';
       return `<div class="pa-card pick l-${cls.core} r-${cls.rarity}${cls.sp ? ' sp sp-' + cls.sp.split(':')[0] : ''}">${role}<em>${t('rarity.' + cls.rarity)} · ${t('class.core.' + cls.core)}${cls.mod ? ' + ' + t('class.core.' + cls.mod) : ''}</em><b>${Pa.offerName(cls)}</b>
-        <ul>${this.pathLines(Pa.bonusOf(cls, st), Pa.rulesOf(cls, st))}${un}</ul><p>${this.skillText(cls.core, lvl)}</p>${spHtml}${extra}${cs}
+        <ul>${this.pathLines(Pa.bonusOf(cls, st), Pa.rulesOf(cls, st))}${un}</ul>${skHtml}<p>${this.skillText(cls.core, lvl)}</p>${spHtml}${extra}${cs}
         <button class="ap-btn gold" data-act="pathPick" data-id="${i}">${t('path.choose')}</button></div>`;
     };
     // a class step that waits on its own (no Path pick carries it: older worlds, or a class taken later)
@@ -700,11 +702,16 @@ export class Menu {
     // the way from D to M: the Path pick of every rank and the class step that belongs to it
     const RN = CONFIG.levels.rankNames, picks = Pa.chosen;
     const steps = tree ? stepsOf(tree, G.rankIndex, aff, G.progression) : [];
-    const line = CONFIG.paths.stages.map((rk, k) => {
-      const c = picks[k], reached = G.rankIndex >= rk, cst = steps.find((s) => s.rank === rk);
-      const mark = cst ? `<i class="pl-step ${cst.status}" title="${progName(cst.node.id)}">${cst.key}</i>` : '';
-      const what = c ? `<b class="l-${c.core}">${Pa.chosenName(k)}</b>` : reached ? `<b class="pl-due">${t('path.lineDue')}</b>` : `<b class="pl-off">—</b>`;
-      return `<div class="pl-pt${c ? ' done' : reached ? ' due' : ''}"><u>${RN[rk]}</u>${what}${mark}</div>`;
+    // one point per grade: its selections taken / all, the cores picked there, its class step
+    const SEL = CONFIG.paths.selections, lv = G.player.level;
+    const line = RN.map((rn, g) => {
+      const sels = SEL.filter((l) => rankOf(l) === g), done = picks.filter((c, i) => Pa.stageOf(i) === g);
+      if (!sels.length && !done.length) return '';
+      const open = sels.filter((l) => lv >= l).length, cst = steps.find((s) => s.rank === g);
+      const mark = cst ? `<i class="pl-step ${cst.status}" title="${progName(cst.node.id)}">${RN[cst.rank]}</i>` : '';
+      const dots = done.map((c) => `<i class="pl-dot l-${c.core}"></i>`).join('');
+      const what = done.length || open ? `<b>${dots}<small>${done.length}/${sels.length || done.length}</small></b>` : `<b class="pl-off">—</b>`;
+      return `<div class="pl-pt${done.length >= sels.length && sels.length ? ' done' : open > done.length ? ' due' : ''}"><u>${rn}</u>${what}${mark}</div>`;
     }).join('');
     // what this rank brings: cores that just opened, the class step that rides on the pick
     const nst = Pa.stage(), fresh = due ? Pa.freshCores(nst) : [];

@@ -116,25 +116,9 @@ export function setLootClass(c) {
 // Rolls one drop. `known` = ids of skills and ultimates the player already has.
 export function rollLoot(level, luck, known, minRarity = 0, gearOnly = false, topChance = CONFIG.items.topChance) {
   const W = CONFIG.loot.weights;
-  const cap = CONFIG.loot.skillCap[Math.min(CONFIG.loot.skillCap.length - 1, rankOf(level))];
-  // the skill cap counts only the skills this class can use (skills of an older class stay known, but put away)
-  const rank = rankOf(level);
-  let usable = 0;
-  for (const id of known) if (skillOk(id, lootClass)) usable++;
-  // the skills of the hunter's own evolution class (they have an unlockRank) are not held back by the cap and
-  // drop three times as often, so the second class skill can really be found
-  const own = (id) => { const d = CONFIG.skills[id] || CONFIG.ultimates[id]; return !!(d.unlockRank && d.for && d.for.includes(lootClass)); };
-  let ownOpen = 0;
-  for (const id in CONFIG.skills) if (!known.includes(id) && own(id) && skillOpenAt(id, rank)) ownOpen++;
-  const kind = weighted([W.weapon, W.armor, gearOnly || (usable >= cap && !ownOpen) ? 0 : W.skill]);
-  if (kind === 2) {
-    const open = [];
-    const onlyOwn = usable >= cap;
-    // a skill of an evolution class drops only from its unlockRank on
-    for (const id in CONFIG.skills) if (!known.includes(id) && skillOk(id, lootClass) && skillOpenAt(id, rank) && (!onlyOwn || own(id))) { open.push(id); if (own(id)) open.push(id, id); }
-    for (const id in CONFIG.ultimates) if (!onlyOwn && !known.includes(id) && skillOk(id, lootClass) && skillOpenAt(id, rank)) { open.push(id); if (own(id)) open.push(id, id); }
-    if (open.length) return { kind: 'skill', type: pick(open), rarity: 3 };
-  }
+  // skills never drop (like in the books): they come with the class and from the skill selections (core/paths.js)
+  const kind = weighted([W.weapon, W.armor]);
+  void known; void gearOnly;
   const rarity = rollRarity(luck, minRarity, level, topChance);
   if (kind === 0) {
     const all = Object.keys(CONFIG.weapons);

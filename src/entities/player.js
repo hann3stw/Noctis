@@ -474,6 +474,7 @@ export class Player {
     this.game.submitRecords();
     this.game.hud.toast(gained ? t('toast.levelUp', { level: this.level, points: gained }) : t('toast.levelUpNoPts', { level: this.level }));
     this.game.checkRank();
+    if (this.game.path && this.game.path.due()) this.game.path.announced = false; // a skill selection at this level
     if (this.game.trialDue()) this.game.announceTrial();
     else if (this.game.atPeak() && this.game.questDue()) this.game.hud.banner(t('evo.questTitle'), t('evo.quest')); // first the evolution quest
   }
