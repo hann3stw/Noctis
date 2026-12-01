@@ -271,6 +271,7 @@ export class Player {
     if (mc && mc.bonus) for (const k in mc.bonus) b[k] = (b[k] || 0) + mc.bonus[k];
     if (this.game.evo) this.game.evo.addBonus(b); // the spirits and the version of the class (core/evolution.js)
     if (this.game.titles) this.game.titles.addBonus(b); // every earned title (core/titles.js)
+    if (this.game.places) this.game.places.addBonus(b); // natural treasures and shrine blessings (world/places.js)
     // mastery points (after the last level)
     const M = CONFIG.mastery.perPoint, ms = this.mastery.s;
     // effects of unique items
@@ -474,7 +475,7 @@ export class Player {
     this.game.effects.sparks(this.x, 0.5, this.z, 40, 0xffe080, 4, 0.45, 1.4, 5);
     play('levelup');
     this.game.submitRecords();
-    this.game.hud.toast(gained ? t('toast.levelUp', { level: this.level, points: gained }) : t('toast.levelUpNoPts', { level: this.level }));
+    this.game.sys?.say(ups > 1 ? 'levels' : 'level', { name: this.game.name || t('sys.hunter'), from: this.level - ups, level: this.level, points: gained }); // ui/system.js
     this.game.checkRank();
     if (this.game.path && this.game.path.due()) this.game.path.announced = false; // a skill selection at this level
     if (this.game.trialDue()) this.game.announceTrial();

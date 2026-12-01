@@ -65,6 +65,9 @@ const newFilter = () => ({ slot: 'all', wtype: 'all', set: 'all', bonus: 'all', 
 
 const pct = (v) => Math.round(v * 100) + '%';
 
+// text for HTML
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 export class Menu {
   constructor(root, game) {
     this.game = game;
@@ -834,7 +837,11 @@ export class Menu {
         <div class="q-opts">${Q.stoneTypes().map((id) => `<button class="q-opt o-stone" data-act="stoneUse" data-t="${id}"><i></i><span>${t('enemy.' + id)}<small>${t('role.' + CONFIG.enemies.types[id].shadowRole)}</small></span></button>`).join('')}</div>
         <button class="ap-btn ghost" data-act="qcancel">${t('quest.later')}</button></div></div>`;
     }
-    return `<div class="quests" data-scroll="quests">${head}${body}${modal}</div>`;
+    // the System's last messages (ui/system.js)
+    const L = this.game.sys ? this.game.sys.log : [];
+    const clock = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const sysLog = shop ? '' : `<div class="pa-sub">${t('sys.logTitle')}</div><div class="sys-log">${L.length ? L.slice(0, 20).map((m) => `<p><small>${clock(m.at)}</small>${esc(m.text)}</p>`).join('') : `<small class="mp-note">${t('sys.logEmpty')}</small>`}</div>`;
+    return `<div class="quests" data-scroll="quests">${head}${body}${sysLog}${modal}</div>`;
   }
 
   // weekly goals: three a week, claimed for seals and essence; the featured modifier of the week

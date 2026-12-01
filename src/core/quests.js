@@ -116,7 +116,7 @@ export class Quests {
       q.have = Math.min(q.n, q.have + 1);
       if (q.have >= q.n) {
         q.done = true;
-        this.game.hud.toast(t('quest.done', { text: this.text(q) }));
+        this.game.sys?.say('quest', { text: this.text(q) });
         play('stage');
       }
     }

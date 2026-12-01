@@ -509,3 +509,14 @@ html.kb #btn-gate[data-kb]::after { top: -0.6em; right: 4%; }
 .ut-card .mp-bar { margin: 0.25em 0; }
 .pa-skill.ut b { color: #d6c27f; }
 .pa-skill.ut span { display: block; font-size: 0.8em; opacity: 0.85; line-height: 1.2; }
+
+/* the System's messages (ui/system.js): blue boxes like in the books */
+#sys-stack { position: absolute; left: 45%; bottom: calc(var(--sb, 0px) + var(--u) * 4); transform: translateX(-50%); width: min(48vw, calc(var(--u) * 96)); display: flex; flex-direction: column-reverse; gap: calc(var(--u) * 1.2); align-items: center; pointer-events: none; z-index: 40; }
+.sys-box { max-width: 100%; padding: calc(var(--u) * 1.2) calc(var(--u) * 3); border-radius: calc(var(--u) * 1.4); background: linear-gradient(180deg, rgba(14, 30, 64, 0.94), rgba(8, 18, 42, 0.94)); border: 1px solid rgba(110, 180, 255, 0.75); box-shadow: 0 0 calc(var(--u) * 3) rgba(70, 150, 255, 0.35), inset 0 0 calc(var(--u) * 2) rgba(70, 150, 255, 0.15); color: #dcecff; text-align: center; animation: sysIn 0.35s ease-out; transition: opacity 0.4s, transform 0.4s; }
+.sys-box em { display: block; font-style: normal; font-size: calc(var(--u) * 2); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #7fc0ff; }
+.sys-box p { margin: 0; font-size: calc(var(--u) * 2.9); line-height: 1.3; }
+.sys-box.out { opacity: 0; transform: translateY(calc(var(--u) * -2)); }
+@keyframes sysIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+.sys-log { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); margin-top: calc(var(--u) * 1); }
+.sys-log p { margin: 0; padding: calc(var(--u) * 0.8) calc(var(--u) * 2); border-left: 2px solid #6eb4ff; background: rgba(14, 30, 64, 0.6); color: #dcecff; font-size: calc(var(--u) * 2.5); }
+.sys-log p small { color: #8aa6c8; margin-right: 0.6em; }

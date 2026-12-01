@@ -588,6 +588,7 @@ export class Paths {
     if (cls.sk && !this.game.player.known.includes(cls.sk)) {
       const P = this.game.player;
       P.learn(cls.sk);
+      this.game.sys?.say(CONFIG.ultimates[cls.sk] ? 'ultimate' : 'skill', { skill: t('skill.' + cls.sk), tier: t('tier.inferior') });
       if (!P.slots.includes(cls.sk)) this.game.pendingReplace = cls.sk;
     } else if (cls.ut && this.game.utils) {
       this.game.utils.learn(cls.ut); // a utility skill: no slot, always at work

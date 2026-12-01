@@ -189,6 +189,19 @@ HTTPS (or localhost) for offline mode and installing.
   (`combat/skills.js` SHAPE: cones wider, lines wider and longer, areas bigger,
   self skills last longer). Perks at Rare and Ancient. Older mastery shows its
   rarity at once.
+- The System (`ui/system.js`): the big moments come as blue System boxes like
+  in the books (level up, evolution, new skill, rarity, utility skill, title,
+  new island, quest done, class, outpost, places). No AI: every kind has two or
+  three written templates (`sys.<kind>.<n>` in strings.js), never the same one
+  twice in a row. A queue shows at most two at once (also while paused); the
+  last 40 are saved and listed in the Quests tab.
+- Places of interest and islets (`world/places.js`, own random numbers, the map
+  stays the same): shrines (a blessing: experience and a little damage and
+  health for good), natural treasures (a herb, fruit or crystal of the island's
+  rarity that raises one bonus for good) and lore stones. Every islet has a
+  waystone pair to its island (sealed until the island's grade), a treasure
+  cache (items and a treasure one rarity higher) and a lore stone. All of it on
+  the big map once the island is explored.
 - Titles like in the books (`core/titles.js` TITLE_BONUS): every earned title
   gives its bonus, all at once; the worn one only shows on the leaderboards. New
   titles: Forerunner of the New World, Slayer of the Mighty (an elite or boss

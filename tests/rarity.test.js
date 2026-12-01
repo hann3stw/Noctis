@@ -65,3 +65,14 @@ test('every title has a bonus, ids fit the leaderboard, earned ones add up', () 
   assert.equal(Math.round(b.hp * 100), 13);
   assert.equal(b.damageTaken, -0.02);
 });
+
+import { sysText, COUNT } from '../src/ui/system.js';
+import { t } from '../src/strings.js';
+
+test('System templates: every variant exists, never the same one twice in a row', () => {
+  for (const k in COUNT) for (let i = 1; i <= COUNT[k]; i++) assert.notEqual(t('sys.' + k + '.' + i), 'sys.' + k + '.' + i, k + i);
+  const a = sysText('level', { level: 5 }, 0, () => 0.1);
+  const b = sysText('level', { level: 5 }, a.k, () => 0.1);
+  assert.notEqual(a.k, b.k);
+  assert.ok(!a.text.includes('{level}'));
+});

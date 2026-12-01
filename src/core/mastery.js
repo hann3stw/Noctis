@@ -74,7 +74,7 @@ export class Mastery {
       if (lv >= LEVELS.length) continue;
       const before = lv;
       this.xp[id] = (this.xp[id] || 0) + share * (LEVELS[lv] - (lv ? LEVELS[lv - 1] : 0));
-      if (this.level(id) > before) { this.ver++; this.game.hud.toast(t('mastery.skillUp', { skill: t(id.startsWith('u:') ? 'ut.' + id.slice(2) : 'skill.' + id), tier: t('tier.' + TIERS[this.level(id)]) })); }
+      if (this.level(id) > before) { this.ver++; this.game.sys?.say('rarity', { skill: t(id.startsWith('u:') ? 'ut.' + id.slice(2) : 'skill.' + id), from: t('tier.' + TIERS[before]), tier: t('tier.' + TIERS[this.level(id)]) }); }
     }
   }
 
@@ -122,7 +122,8 @@ export class Mastery {
     if (lv > before) {
       this.ver++;
       const g = this.game;
-      g.hud.toast(t('mastery.skillUp', { skill: t('skill.' + r.id), tier: t('tier.' + TIERS[lv]) }) + (this.pending(r.id) > 0 ? ' · ' + t('mastery.pickWaits') : ''));
+      g.sys?.say('rarity', { skill: t('skill.' + r.id), from: t('tier.' + TIERS[before]), tier: t('tier.' + TIERS[lv]) });
+      if (this.pending(r.id) > 0) g.hud.toast(t('mastery.pickWaits'));
     }
   }
 

@@ -76,7 +76,7 @@ export class Utilities {
     if (!UTILITY_IDS.includes(id) || this.has(id)) return false;
     this.owned.push(id);
     this.cache();
-    if (this.game.hud) this.game.hud.toast(t('ut.learned', { name: t('ut.' + id) }));
+    if (this.game.sys) this.game.sys.say('utility', { skill: t('ut.' + id) });
     return true;
   }
 
@@ -98,7 +98,7 @@ export class Utilities {
     if (now > before) {
       M.ver++;
       this.cache();
-      if (this.game.hud) this.game.hud.toast(t('mastery.skillUp', { skill: t('ut.' + id), tier: t('tier.' + TIERS[now]) }) + (before < RARE && now >= RARE ? ' · ' + t('ut.' + id + '.rare') : ''));
+      if (this.game.sys) this.game.sys.say('utilityRarity', { skill: t('ut.' + id), tier: t('tier.' + TIERS[now]), extra: before < RARE && now >= RARE ? t('ut.rareNow', { what: t('ut.' + id + '.rare') }) : '' });
     }
   }
 

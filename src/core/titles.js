@@ -6,6 +6,11 @@
 import { t } from '../strings.js';
 import { play } from './sfx.js';
 
+// the bonus of a title as text (+3 % Damage · ...)
+export function bonusText(B) {
+  return Object.keys(B || {}).map((k) => `${B[k] > 0 ? '+' : ''}${Math.round(B[k] * 1000) / 10} % ${t('prog.b.' + k)}`).join(' · ');
+}
+
 const HOUR = 3600;
 
 // id -> does the hunter have it now? (g = the game)
@@ -98,7 +103,7 @@ export class Titles {
       if (this.has(id) || !TITLES[id](this.game)) continue;
       this.earned.push(id);
       if (!this.worn) this.worn = id;
-      this.game.hud.banner(t('title.earned'), t('title.' + id));
+      this.game.sys?.say('title', { title: t('title.' + id), how: t('title.' + id + '.how'), bonus: bonusText(TITLE_BONUS[id]) });
       play('levelup');
       this.game.player.recalc();
     }

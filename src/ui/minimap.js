@@ -232,6 +232,24 @@ function paintWorld(game, g, W, H, cx, cz, k, big, chests = true) {
     if (!game.fog.explored(L.cx[i], L.cz[i]) && !(sense2 && (L.cx[i] - P0.x) ** 2 + (L.cz[i] - P0.z) ** 2 < sense2)) continue;
     ICON.chest(g, sx, sy, cs);
   }
+  // places of interest and waystones (world/places.js) on explored land, the ones not used yet bright
+  const PL = game.places;
+  if (PL && (big || k > 0.25)) {
+    const r = Math.max(2, S / (big ? 170 : 90)), col = { shrine: '#9fd2ff', treasure: '#7dff9a', lore: '#d8c7a0', cache: '#ffd24a' };
+    PL.list.forEach((p, i) => {
+      if (!game.fog.explored(p.x, p.z)) return;
+      const sx = X(p.x), sy = Y(p.z);
+      if (sx < -r || sx > W + r || sy < -r || sy > H + r) return;
+      g.fillStyle = PL.used.has(i) ? 'rgba(90, 90, 110, 0.6)' : col[p.kind];
+      g.beginPath(); g.moveTo(sx, sy - r * 1.4); g.lineTo(sx + r, sy); g.lineTo(sx, sy + r * 1.4); g.lineTo(sx - r, sy); g.closePath(); g.fill();
+    });
+    g.strokeStyle = '#8fb8ff';
+    g.lineWidth = Math.max(1, S / 400);
+    for (const st of PL.stones) for (const e of [st.a, st.b]) {
+      if (!game.fog.explored(e.x, e.z)) continue;
+      g.beginPath(); g.arc(X(e.x), Y(e.z), r * 1.2, 0, Math.PI * 2); g.stroke();
+    }
+  }
   // Treasure sense (Rare): the places of interest of islands still in the fog
   if (big && U.tier('treasure') >= 3) {
     g.fillStyle = 'rgba(255, 214, 90, 0.85)';
@@ -454,7 +472,19 @@ const LEGEND = [
   ['quest', (g, s) => ICON.quest(g, s / 2, s / 2, s * 0.32)],
   ['hunt', (g, s) => ICON.hunt(g, s / 2, s / 2, s * 0.36)],
   ['trial', (g, s) => ICON.gate(g, s / 2, s / 2, s * 0.24, 0xffd24a, 0xffffff)],
+  ['shrine', (g, s) => diamond(g, s, '#9fd2ff')],
+  ['treasure', (g, s) => diamond(g, s, '#7dff9a')],
+  ['lore', (g, s) => diamond(g, s, '#d8c7a0')],
+  ['cache', (g, s) => diamond(g, s, '#ffd24a')],
+  ['waystone', (g, s) => { g.strokeStyle = '#8fb8ff'; g.lineWidth = s * 0.08; g.beginPath(); g.arc(s / 2, s / 2, s * 0.28, 0, Math.PI * 2); g.stroke(); }],
 ];
+
+// a place of interest (world/places.js) in the legend
+function diamond(g, s, col) {
+  const r = s * 0.24;
+  g.fillStyle = col;
+  g.beginPath(); g.moveTo(s / 2, s / 2 - r * 1.4); g.lineTo(s / 2 + r, s / 2); g.lineTo(s / 2, s / 2 + r * 1.4); g.lineTo(s / 2 - r, s / 2); g.closePath(); g.fill();
+}
 
 // pressed and released on the same element
 function tap(el, fn) {

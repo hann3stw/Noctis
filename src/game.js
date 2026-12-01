@@ -6,6 +6,8 @@ import { track, setTrackCtx } from './core/track.js';
 import { Forge } from './core/forge.js';
 import { Mastery } from './core/mastery.js';
 import { Utilities } from './core/utilities.js';
+import { SystemLog } from './ui/system.js';
+import { Places } from './world/places.js';
 import { baseOf, skillOk, specAllowed } from './core/classes.js';
 import { mechanicOf } from './core/classComponents.js';
 import { mechOf, resetMechanics } from './core/classMechanics.js';
@@ -159,6 +161,8 @@ export class Game {
 
     this.cam = new FollowCamera();
     this.hud = new Hud(uiRoot, this);
+    this.sys = new SystemLog(uiRoot, this); // the System's messages (ui/system.js)
+    if (save && Array.isArray(save.system)) this.sys.log = save.system.filter((m) => m && typeof m.text === 'string').slice(0, 40);
     this.effects = new Effects(this.scene, this.cam.camera, this.hud.els.fx);
     this.motes = new Motes(this.scene); // the mood particles of the zone (render/motes.js)
     this.world = new World(this.scene, this.seed);
@@ -182,6 +186,7 @@ export class Game {
     this.projectiles = new Projectiles(this);
     this.zones = new Zones(this);
     this.loot = new Loot(this);
+    this.places = new Places(this, save && save.places); // shrines, natural treasures, lore, the islets (world/places.js)
     this.abyss = new Abyss(this, save && save.abyss);
     this.quests = new Quests(this, save && save.quests);
     this.titles = new Titles(this, save && save.titles);
@@ -314,10 +319,12 @@ export class Game {
       path: this.path.serialize(),
       profile: this.profile.serialize(),
       titles: this.titles.serialize(),
+      places: this.places.serialize(),
       goals: this.goals.serialize(),
       runes: this.runes.serialize(),
       mastery: this.mastery.serialize(),
       utilities: this.utils.serialize(),
+      system: this.sys.log.slice(0, 40),
       forge: this.forge.serialize(),
       xpBoostT: Math.round(this.xpBoostT),
       gateTiers: [...this.gateTiers],
@@ -534,7 +541,7 @@ export class Game {
     if (!c || !c.ready || !c.evolution) return false;
     track('evolve', { id, from: this.mainClass });
     this.takeClass(id, c.unique ? 'unique' : 'evolution');
-    this.hud.banner(t('mc.evolved'), t('mc.' + id));
+    this.sys?.say('clsEvolved', { cls: t('mc.' + id) });
     play('levelup');
     this.autoPathPick();
     this.save();
@@ -569,7 +576,7 @@ export class Game {
     track('spec', { id, from: this.mainClass });
     if (id === this.mainClass) { this.autoPathPick(); this.save(); return true; }
     this.takeClass(id, c.hybrid ? 'hybrid' : 'specialization');
-    this.hud.banner(t('mc.chosen'), t('mc.' + id));
+    this.sys?.say('cls', { cls: t('mc.' + id) });
     play('levelup');
     this.autoPathPick();
     this.save();
@@ -582,7 +589,7 @@ export class Game {
     track('class', { id });
     this.takeClass(id, 'first');
     if (this.mech === 'ranger') this.ranger.welcome();
-    this.hud.banner(t('mc.chosen'), t('mc.' + id));
+    this.sys?.say('cls', { cls: t('mc.' + id) });
     play('levelup');
     if (c.army && this.tips) this.tips.show('necro');
     this.autoPathPick(); // the class was the choice of this rank-up: its Path pick is taken for it
@@ -696,7 +703,7 @@ export class Game {
       P.recalc();
       track('evolution', { rank: RANKS[r], perfect: perfect ? 1 : 0 });
     }
-    this.hud.banner(t(perfect ? 'evo.titlePerfect' : 'evo.title', { rank: RANKS[r] }), t('toast.rankUpSub', { n: pts }));
+    this.sys?.say(perfect ? 'evolvePerfect' : 'evolve', { grade: gradeName(r), title: t(perfect ? 'evo.titlePerfect' : 'evo.title', { rank: RANKS[r] }) });
     track('rank_up', { rank: RANKS[r], pt: Math.round(this.playTime) });
     this.effects.ring(P.x, P.z, 0.5, 8, 0xffd24a, 0.8);
     // a new pick of the Path: the window opens (in the arena of the trial it waits for the Leave button), unless
@@ -910,6 +917,7 @@ export class Game {
     this.hunts.update(dt);
     this.mastery.update(dt);
     this.utils.update(dt);
+    this.places.update(dt);
   }
 
   // Entering the camp or an outpost: discover it, make it the respawn point
@@ -965,7 +973,7 @@ export class Game {
       this.loot.drop(s.x + 0.5 + Math.cos(a) * 1.8, s.z - 3 + Math.sin(a) * 1.8, rollLoot(this.world.levelAt(s.x, s.z), P.luck + 0.8, P.known, C.chestMinRarity));
     }
     this.effects.burst(s.x, 1, s.z, 50, 0x8a4dff, 8, 0.26, 0.9);
-    this.hud.banner(t('toast.outpostCaptured'), this.safeName(si));
+    this.sys?.say('outpost', { name: this.safeName(si) });
     play('chest');
   }
 

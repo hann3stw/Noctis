@@ -4,6 +4,9 @@
 // transparent where explored, smoothly scaled so the edge looks soft. Saved with the world as the list of
 // uncovered islands ("i:0,1,4").
 
+import { CONFIG } from '../config.js';
+import { t } from '../strings.js';
+
 const DARK = [9, 6, 16, 238];
 const STEP = 2; // map cells per fog pixel
 
@@ -83,7 +86,12 @@ export class Fog {
     if (this.game.gates.active >= 0 || P.dead) return;
     // only on land: standing on a bridge does not uncover the island ahead yet
     if (!this.game.world.walkable(P.x, P.z) || this.game.world.kindAt(P.x, P.z) === 6) return;
-    this.reveal(this.islandAt(P.x, P.z));
+    const isl = this.islandAt(P.x, P.z);
+    if (isl < 0 || this.open.has(isl)) return;
+    this.reveal(isl);
+    // the System names the new land (its first zone) and the grade it asks for
+    const zi = this.map.islands[isl].zones[0], Z = CONFIG.world.zones[zi];
+    if (Z && this.game.sys) this.game.sys.say('island', { zone: t('zone.' + Z.id), grade: Z.rank });
   }
 
   // Draws the fog over a map: (cx, cz) world point in the middle, k pixels per world unit, size W x H.
