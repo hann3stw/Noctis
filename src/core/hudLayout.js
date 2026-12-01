@@ -10,7 +10,7 @@ export const IDS = ['attack', 'dodge', 'skill0', 'skill1', 'skill2', 'skill3', '
 export const SELECTORS = { attack: '#btn-attack', dodge: '#btn-dodge', skill0: '#btn-skill0', skill1: '#btn-skill1', skill2: '#btn-skill2', skill3: '#btn-skill3', ult: '#btn-ult', arise: '#btn-arise' };
 export const DEFAULT = {
   attack: { x: 19, y: 20, d: 26 },
-  dodge: { x: 40, y: 10.4, d: 14 },
+  dodge: { x: 37, y: 9.5, d: 16.5 }, // used about a third as often as the attack (core/usage.js): big and near it
   skill0: { x: 37.7, y: 25.2, d: 11.4 },
   skill1: { x: 27.8, y: 41.8, d: 11.4 },
   skill2: { x: 39.5, y: 41.8, d: 11.4 },

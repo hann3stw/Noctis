@@ -202,6 +202,11 @@ HTTPS (or localhost) for offline mode and installing.
   waystone pair to its island (sealed until the island's grade), a treasure
   cache (items and a treasure one rarity higher) and a lore stone. All of it on
   the big map once the island is explored.
+- Skill icons (`ui/skillArt.js`): a white symbol on the colour of the skill's
+  school (fire, frost, storm, arcane, hunt, war, blood, shadow, death, holy; the
+  Spell Forge's spells by their first element), the rim in the colour of its
+  rarity. The Skills page shows a picture of what the skill does now: the hunter
+  from above with its cone, beam, blow or ring, as big as it is at its rarity.
 - Titles like in the books (`core/titles.js` TITLE_BONUS): every earned title
   gives its bonus, all at once; the worn one only shows on the leaderboards. New
   titles: Forerunner of the New World, Slayer of the Mighty (an elite or boss

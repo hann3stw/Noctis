@@ -7,6 +7,7 @@
 import { CONFIG } from '../config.js';
 import { t, addString } from '../strings.js';
 import { SKILL_ICONS } from '../ui/icons.js';
+import { setSchool } from '../ui/skillArt.js';
 
 // unlock = the rank index the block opens at (1 = D, where the Mage starts)
 export const FORMS = {
@@ -132,6 +133,7 @@ export class Forge {
   register(spec) {
     CONFIG.skills[spec.id] = buildDef(spec);
     SKILL_ICONS[spec.id] = spellIcon(spec);
+    setSchool(spec.id, spec.elements[0]); // the colour of its icon (ui/skillArt.js)
     addString('skill.' + spec.id, spellName(spec));
     addString('skill.' + spec.id + '.desc', t('forge.desc', { blocks: [...spec.elements.map((k) => t('forge.el.' + k)), t('forge.form.' + spec.form), ...spec.effects.map((k) => t('forge.fx.' + k))].join(' · ') }));
   }

@@ -12,6 +12,7 @@ import { RANKS } from '../world/gates.js';
 import { gradeLabel } from '../core/levels.js';
 import { fmt } from '../core/format.js';
 import { SKILL_ICONS, UI_ICONS } from './icons.js';
+import { SCHOOLS, schoolOf, TIER_COLORS } from './skillArt.js';
 import { settings, gfx } from '../core/settings.js';
 import { hints, hintKey } from '../core/hints.js';
 import { IDS, SELECTORS, layout } from '../core/hudLayout.js';
@@ -479,11 +480,17 @@ export class Hud {
       const s = this.skillEls[k], id = off(k) ? null : P.slots[k];
       s.btn.classList.toggle('none', !id);
       s.label.innerHTML = id ? SKILL_ICONS[id] || '' : '';
+      // the colours of its school, the rim in the colour of its rarity (ui/skillArt.js)
+      const sc = id ? SCHOOLS[schoolOf(id)] : null, M = this.game.mastery;
+      s.btn.style.setProperty('--sc1', sc ? sc[1] : '');
+      s.btn.style.setProperty('--sc2', sc ? sc[2] : '');
+      s.btn.style.setProperty('--rar', id && M ? TIER_COLORS[M.tier(id)] : '');
       s.btn.setAttribute('aria-label', id ? t('skill.' + id) : '');
       s.cost.textContent = id && k !== 2 ? skillDef(id).mana : '';
       s.vP = -1;
       s.vLow = null;
     }
+    this.mVer = this.game.mastery ? this.game.mastery.ver : 0;
   }
 
   // short shake when a skill cannot be cast
@@ -700,6 +707,7 @@ export class Hud {
 
   update(dt) {
     const game = this.game, P = game.player;
+    if (game.mastery && game.mastery.ver !== this.mVer) this.syncSkills(); // a rarity changed: the rim of the button
     this.updateQuests(dt);
     this.updateStreak();
     this.updateArmy(dt);

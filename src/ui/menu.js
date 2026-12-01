@@ -29,6 +29,7 @@ import { RANKS } from '../world/gates.js';
 import { skillDef, SHAPE } from '../combat/skills.js';
 import { TIERS, SHAPE_FROM } from '../core/mastery.js';
 import { utilVars } from '../core/utilities.js';
+import { orbStyle, skillPicture, TIER_COLORS } from './skillArt.js';
 import {
   EQUIP_SLOTS, RARITY_CSS, itemName, weaponDamage, weaponDps, armorDefense, armorBonus, bonusText,
   upgradeCost, dismantleValue, itemPower, slotOf, attuneLevel, attuneCost,
@@ -961,7 +962,7 @@ export class Menu {
     const meta = !known ? this.lockReason(id) : ult ? t('skills.ultShort') : t('skills.short', { mana: def.mana, cd: this.cd(def) });
     const badge = used >= 0 ? `<em>${used === 2 ? 'U' : used + 1}</em>` : '';
     return `<div class="k-card ${cls}${ult ? ' ult' : ''}${known ? '' : ' locked'}${this.selSkill === id ? ' sel' : ''}" data-act="skill" data-id="${id}">
-      <i>${known ? SKILL_ICONS[id] : LOCK}</i><div><b>${t('skill.' + id)}${known ? this.tierTag(id) : ''}</b><small>${meta}</small></div>${badge}${P.newSkills.includes(id) ? `<b class="nw">${t('menu.new')}</b>` : ''}</div>`;
+      <i${known ? this.orbAttr(id) : ''}>${known ? SKILL_ICONS[id] : LOCK}</i><div><b>${t('skill.' + id)}${known ? this.tierTag(id) : ''}</b><small>${meta}</small></div>${badge}${P.newSkills.includes(id) ? `<b class="nw">${t('menu.new')}</b>` : ''}</div>`;
   }
 
   // why a skill is still locked and how it is found: its rank, its class quest, or the loot
@@ -1040,6 +1041,11 @@ export class Menu {
       <div class="mp-perks">${perks}</div>${pick}`;
   }
 
+  // the circle of a skill: the colours of its school, the rim in the colour of its rarity (ui/skillArt.js)
+  orbAttr(id) {
+    return ` class="sk-orb" style="${orbStyle(id)};border-color:${TIER_COLORS[this.game.mastery.tier(id)]}"`;
+  }
+
   // the rarity of a known skill, after its name
   tierTag(id) {
     const k = TIERS[this.game.mastery.tier(id)];
@@ -1107,7 +1113,7 @@ export class Menu {
       preview = `<h3>${spellName(spec)}</h3>${rows.map(([k, v]) => `<div class="row"><span>${t('ks.' + k)}</span><b>${v}</b></div>`).join('')}`;
     }
     const err = fg.elements.length && fg.effects.length ? F.check(spec, from) : '';
-    const mine = F.spells.map((s) => `<div class="fg-mine"><i>${SKILL_ICONS[s.id]}</i><b>${t('skill.' + s.id)}</b><button class="ap-btn small" data-act="fgFuse" data-id="${s.id}">${t('forge.fuse')}</button><button class="ap-btn small danger" data-act="fgDel" data-id="${s.id}">${this.fgSure === s.id ? t('forge.sure', { n: Math.round(F.cost(s) * 0.5) }) : t('forge.delete')}</button></div>`).join('');
+    const mine = F.spells.map((s) => `<div class="fg-mine"><i${this.orbAttr(s.id)}>${SKILL_ICONS[s.id]}</i><b>${t('skill.' + s.id)}</b><button class="ap-btn small" data-act="fgFuse" data-id="${s.id}">${t('forge.fuse')}</button><button class="ap-btn small danger" data-act="fgDel" data-id="${s.id}">${this.fgSure === s.id ? t('forge.sure', { n: Math.round(F.cost(s) * 0.5) }) : t('forge.delete')}</button></div>`).join('');
     return `<div class="forge">
       <div class="k-left"><h4>${t('forge.mine')}</h4>${mine || `<p class="k-hint">${t('forge.none')}</p>`}<small class="mp-note">${t('forge.fuseHint')}</small>
         <button class="ap-btn ghost" data-act="forgeClose">${t('forge.back')}</button></div>
@@ -1132,7 +1138,7 @@ export class Menu {
       const def = skillDef(id);
       const meta = k === 2 ? t('skills.ultShort') : t('skills.short', { mana: def.mana, cd: this.cd(def) });
       return `<div class="k-slot${k === 2 ? ' ult' : ''}${this.selSkill === id ? ' sel' : ''}" data-act="skill" data-id="${id}">
-        <i>${SKILL_ICONS[id]}</i><div><small>${t('skills.slot' + k)}</small><b>${t('skill.' + id)}${this.tierTag(id)}</b><span>${meta}</span></div></div>`;
+        <i${this.orbAttr(id)}>${SKILL_ICONS[id]}</i><div><small>${t('skills.slot' + k)}</small><b>${t('skill.' + id)}${this.tierTag(id)}</b><span>${meta}</span></div></div>`;
     }).join('');
     const skillIds = Object.keys(CONFIG.skills).filter((s) => skillOk(s, this.game.mainClass)), ultIds = Object.keys(CONFIG.ultimates).filter((s) => skillOk(s, this.game.mainClass));
     const count = (ids) => ids.filter((id) => P.known.includes(id)).length;
@@ -1164,9 +1170,9 @@ export class Menu {
         }).join('');
         if (this.locked) btns += `<p class="k-hint">${t('menu.campOnly')}</p>`;
       }
-      detail = `<div class="k-head${ult ? ' ult' : ''}${known ? '' : ' locked'}"><i>${known ? SKILL_ICONS[id] : LOCK}</i>
+      detail = `<div class="k-head${ult ? ' ult' : ''}${known ? '' : ' locked'}"><i${known ? this.orbAttr(id) : ''}>${known ? SKILL_ICONS[id] : LOCK}</i>
           <div><h3>${t('skill.' + id)}${known ? this.tierTag(id) : ''}</h3><small class="sub">${ult ? t('skills.typeUlt') : t('skills.typeSkill')}</small></div></div>
-        <div class="d-rows" data-scroll="kd"><p>${t('skill.' + id + '.desc')}</p>${this.skillStats(id)}${known ? this.masteryRow(id) + this.runeRow(id) : ''}</div>
+        <div class="d-rows" data-scroll="kd">${skillPicture(id, skillDef(id), SKILL_ICONS[id])}<p>${t('skill.' + id + '.desc')}</p>${this.skillStats(id)}${known ? this.masteryRow(id) + this.runeRow(id) : ''}</div>
         <div class="d-btns k-btns">${btns}</div>`;
     }
     return `<div class="skills">

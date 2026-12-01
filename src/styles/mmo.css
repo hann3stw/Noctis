@@ -252,3 +252,16 @@ html[data-ui='mmo'] .title-bg i { background: #ffe8a8; box-shadow: 0 0 calc(var(
 /* the small square buttons of the title: navy plates with a gold frame */
 html[data-ui='mmo'] .tm-sq { background: linear-gradient(180deg, rgba(30, 38, 66, 0.96), rgba(11, 15, 32, 0.97)); border: calc(var(--u) * 0.4) solid var(--gold-3); box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), inset 0 calc(var(--u) * 0.3) 0 rgba(255, 230, 170, 0.12), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.55); }
 html[data-ui='mmo'] .tm-sq span { color: #ffe8a8; font-family: var(--font-display); }
+
+/* ================= skills: style B (white symbol on the colour of the school, rim = rarity) ================= */
+html[data-ui='mmo'] .btn.skill:not(.none) { background: radial-gradient(circle at 40% 32%, var(--sc1, #4a3a8a), var(--sc2, #0a0a14) 82%); border-color: var(--rar, var(--gold-3)); }
+html[data-ui='mmo'] .btn.skill:not(.none) .knob svg, html[data-ui='mmo'] .btn.skill:not(.none) b svg { color: #fff; filter: drop-shadow(0 calc(var(--u) * 0.3) calc(var(--u) * 0.4) rgba(0, 0, 0, 0.6)); }
+html[data-ui='mmo'] .skill.ult:not(.none) { border-color: var(--rar, var(--gold-2)); }
+html[data-ui='mmo'] i.sk-orb { border: calc(var(--u) * 0.5) solid; box-shadow: 0 0 0 calc(var(--u) * 0.25) var(--ink), 0 0 calc(var(--u) * 1.2) rgba(0, 0, 0, 0.5); }
+html[data-ui='mmo'] i.sk-orb svg { color: #fff !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+/* the picture of the skill in the details */
+.sk-pic { display: block; flex: none; width: 100%; height: auto; aspect-ratio: 240 / 130; min-height: calc(var(--u) * 20); margin: 0 0 calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.2); border: calc(var(--u) * 0.4) solid var(--gold-3, #c9a24a); box-shadow: 0 0 0 calc(var(--u) * 0.25) #05060c; }
+/* the buttons of the skill details stay small, so the picture and the text have room */
+html[data-ui='mmo'] .k-btns { flex: none; display: flex; flex-direction: column; flex-wrap: nowrap; gap: calc(var(--u) * 0.8); }
+html[data-ui='mmo'] .k-btns .ap-btn { flex: none; width: 100%; height: auto; min-height: calc(var(--u) * 7); padding-top: calc(var(--u) * 0.6); padding-bottom: calc(var(--u) * 0.6); font-size: calc(var(--u) * 2.3); }
+html[data-ui='mmo'] .skills .d-rows { flex: 1 1 auto; min-height: calc(var(--u) * 24); }
