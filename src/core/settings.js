@@ -28,7 +28,7 @@ export const settings = {
 export const gfx = {
   renderScale: 1, // share of the preset's resolution (auto lowers it before dropping a preset)
   pixelRatio: 1.5, particles: 1, decorRadius: 64, renderRadius: 36, shadows: true, realShadows: false,
-  shadowMap: 1536, shadowRange: 26, lights: 3, bloom: false, level: 'medium',
+  shadowMap: 1536, shadowRange: 26, lights: 3, bloom: false, tone: true, haze: true, wind: true, level: 'medium',
 };
 
 const LEVELS = ['low', 'medium', 'high', 'ultra'];
@@ -151,6 +151,9 @@ export function applySettings() {
   gfx.shadowRange = p.shadowRange || 26;
   gfx.lights = p.lights || 1;
   gfx.bloom = !!p.bloom;
+  gfx.tone = p.tone !== false;
+  gfx.haze = p.haze !== false;
+  gfx.wind = !!p.wind;
   gfx.pixelRatio = p.pixelRatio;
   gfx.renderScale = settings.graphics === 'auto' ? scales()[scaleIdx()] : 1;
   gfx.particles = p.particles;

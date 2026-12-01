@@ -23,6 +23,7 @@ import { Effects } from './render/effects.js';
 import { AimIndicator } from './render/aim.js';
 import { Xray } from './render/xray.js';
 import { Bloom } from './render/bloom.js';
+import { blendAtmosphere, tickWind } from './render/atmosphere.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player.js';
 import { Enemies, ST_CHASE, ST_WINDUP, ST_CHARGE } from './entities/enemies.js';
@@ -683,6 +684,9 @@ export class Game {
     window.removeEventListener('pagehide', this.onPageHide);
     this.touchCleanup();
     if (this.bloom) this.bloom.dispose();
+    this.renderer.toneMapping = THREE.NoToneMapping; // the menus and the skin editor draw without it
+    this.renderer.toneMappingExposure = 1;
+    this.renderer.info.autoReset = true;
     disposeScene(this.scene);
     this.uiRoot.innerHTML = '';
     resetInput();
@@ -734,13 +738,22 @@ export class Game {
       this.hitStopT -= dt;
       dt *= 0.08;
     }
+    const t0 = performance.now();
     this.update(dt);
+    const info = this.renderer.info;
+    info.autoReset = false; // the counters add up over all passes of the frame (main, silhouette, glow)
+    info.reset();
     this.renderer.render(this.scene, this.cam.camera);
     this.xray.render(this.player.model.root, this.scene, this.cam.camera);
     if (gfx.bloom) {
       if (!this.bloom) this.bloom = new Bloom(this.renderer, CONFIG.graphics.bloom);
       this.bloom.render(this.scene, this.cam.camera, dt);
     }
+    // what this frame cost (shown under the frame rate, Settings > Show FPS); cpu is smoothed
+    const pf = this.perf || (this.perf = { cpu: 0, calls: 0, tris: 0 });
+    pf.cpu += (performance.now() - t0 - pf.cpu) * 0.1;
+    pf.calls = info.render.calls;
+    pf.tris = info.render.triangles;
   }
 
   update(dt) {
@@ -806,6 +819,7 @@ export class Game {
       this.zoneRank = zone.rank;
     }
     this.updateLight(dt, zi);
+    tickWind(dt);
     this.updateSun();
     this.updateMusic(dt, zi);
     // the kill streak ends when no kill follows in time
@@ -954,7 +968,7 @@ export class Game {
       if (!o.isMesh || !o.material || o.material.transparent || !o.material.isMeshLambertMaterial) return;
       const g = o.geometry && o.geometry.type;
       const flat = g === 'CircleGeometry' || g === 'RingGeometry' || g === 'PlaneGeometry';
-      o.castShadow = !flat;
+      o.castShadow = !flat && !o.userData.noShadow;
       o.receiveShadow = true;
     });
   }
@@ -1010,6 +1024,7 @@ export class Game {
     _col.setHex(L.sun);
     this.sun.color.lerp(_col, k);
     this.hemi.intensity += (L.sky_i - this.hemi.intensity) * k;
+    blendAtmosphere(this.scene, this.renderer, L, k); // haze colour and exposure of the zone
   }
 
   // Ground preview of the attack or skill that is being aimed.

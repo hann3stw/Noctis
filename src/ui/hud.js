@@ -11,7 +11,7 @@ import { skillDef } from '../combat/skills.js';
 import { RANKS } from '../world/gates.js';
 import { fmt } from '../core/format.js';
 import { SKILL_ICONS, UI_ICONS } from './icons.js';
-import { settings } from '../core/settings.js';
+import { settings, gfx } from '../core/settings.js';
 import { hints, hintKey } from '../core/hints.js';
 import { IDS, SELECTORS, layout } from '../core/hudLayout.js';
 
@@ -886,7 +886,11 @@ export class Hud {
       this.fpsT += dt;
       this.fpsN++;
       if (this.fpsT >= 0.5) {
-        this.fpsEl.textContent = t('hud.fps', { fps: Math.round(this.fpsN / this.fpsT) });
+        // the frame rate and, below it, what a frame costs: processor time of update + render calls (ms),
+        // draw calls, triangles, the graphics preset and its render scale (Settings > Show FPS)
+        const pf = game.perf, fps = t('hud.fps', { fps: Math.round(this.fpsN / this.fpsT) });
+        this.fpsEl.textContent = pf ? fps + ' · ' + gfx.level + (gfx.renderScale < 1 ? ' ×' + gfx.renderScale : '') + '\n'
+          + pf.cpu.toFixed(1) + ' ms · ' + pf.calls + ' DC · ' + Math.round(pf.tris / 1000) + 'k ▲' : fps;
         this.fpsT = 0;
         this.fpsN = 0;
       }

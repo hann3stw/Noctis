@@ -6,6 +6,7 @@ import { gfx } from '../core/settings.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
 import { flatMaterial } from '../render/geo.js';
 import { DECOR, FLOWER_COLORS } from '../render/models/props.js';
+import { bakeFootShade, windMaterial } from '../render/atmosphere.js';
 import { buildCamp } from './camp.js';
 import { buildOutposts } from './outposts.js';
 import { gateLevel } from '../core/levels.js';
@@ -14,7 +15,7 @@ const VOID_COLOR = 0x0d0a16;
 const MAX_CHUNK_COLLIDERS = 48;
 const GATE_CLEAR = 9; // no decoration this close to a gate
 // unlit material for glowing decoration (lava, crystals, glowing mushrooms)
-const glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+const glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); // stays bright under tone mapping
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -318,12 +319,19 @@ export class World {
     const pool = this.meshPool[type];
     if (pool.length) return pool.pop();
     const d = this.decor[type];
-    if (!d.geo) d.geo = d.def.build();
-    const mesh = new THREE.InstancedMesh(d.geo, d.def.glow ? glowMaterial : flatMaterial, d.cap);
+    if (!d.geo) {
+      d.geo = d.def.build();
+      if (!d.def.glow) bakeFootShade(d.geo); // darker towards the foot (looks like ambient occlusion)
+      d.geo.computeBoundingBox();
+      // plants sway in the wind (one material per type: the sway is scaled to its height)
+      d.mat = d.def.glow ? glowMaterial : d.def.wind ? windMaterial(flatMaterial, d.geo.boundingBox.max.y, d.def.wind) : flatMaterial;
+    }
+    const mesh = new THREE.InstancedMesh(d.geo, d.mat, d.cap);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(d.cap * 3).fill(1), 3);
     mesh.boundingSphere = new THREE.Sphere();
     mesh.matrixAutoUpdate = false;
-    mesh.castShadow = !d.def.glow; // used when shadow maps are on
+    mesh.castShadow = !d.def.glow && d.def.shadow !== false; // used when shadow maps are on (small plants do not cast)
+    if (d.def.shadow === false) mesh.userData.noShadow = true;
     if (d.def.glow) mesh.userData.glow = true; // shines on "ultra" (render/bloom.js)
     return mesh;
   }

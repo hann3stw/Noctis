@@ -83,6 +83,18 @@ HTTPS (or localhost) for offline mode and installing.
   see-through outline and the sun's shadow), so this saves about 70 draw calls a
   frame (measured: 240-280 down to 165-200 on High). Parts that move on their own
   (flames, orbs, halo) and glowing parts stay separate.
+- The look of the world (`src/render/atmosphere.js`), all without an extra render
+  pass: a soft tone curve (the colours of the art stay, bright spots roll off
+  instead of turning white), a distance haze and an exposure in the colour of
+  every zone (`light.haze`, `light.exposure` of the zones), plants and tree tops
+  that sway in the wind (moved on the graphics card) and decoration that is baked
+  darker towards its foot when it is built. Presets switch them with `tone`,
+  `haze` and `wind` (no wind on Low).
+- Small plants (grass, flowers, ferns, reeds ...) cast no real shadow
+  (`shadow: false` in `DECOR`): about 15-20 % fewer draw calls and triangles on
+  High (meadow 175 -> 142 draw calls, 173k -> 149k triangles).
+- Settings -> Show FPS also shows what a frame costs: processor time (ms), draw
+  calls and triangles of all passes, the preset and its render scale.
 
 ## Controls
 
