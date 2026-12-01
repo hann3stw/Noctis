@@ -17,6 +17,10 @@ import './styles/theme.css';
 import './styles/theme2.css';
 import './styles/theme3.css';
 import './styles/theme4.css';
+import './styles/mmo.css';
+
+// the fantasy-RPG look (styles/mmo.css); without the attribute the older look shows
+document.documentElement.dataset.ui = 'mmo';
 import { App } from './app.js';
 import { t } from './strings.js';
 import { blockZoom } from './core/nozoom.js';

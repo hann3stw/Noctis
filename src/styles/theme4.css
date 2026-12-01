@@ -520,3 +520,5 @@ html.kb #btn-gate[data-kb]::after { top: -0.6em; right: 4%; }
 .sys-log { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); margin-top: calc(var(--u) * 1); }
 .sys-log p { margin: 0; padding: calc(var(--u) * 0.8) calc(var(--u) * 2); border-left: 2px solid #6eb4ff; background: rgba(14, 30, 64, 0.6); color: #dcecff; font-size: calc(var(--u) * 2.5); }
 .sys-log p small { color: #8aa6c8; margin-right: 0.6em; }
+/* with the army chips at the bottom the System's boxes sit above them */
+html.has-army #sys-stack { bottom: calc(var(--sb, 0px) + var(--u) * 26); }

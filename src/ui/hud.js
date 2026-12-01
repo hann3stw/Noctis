@@ -567,7 +567,7 @@ export class Hud {
 
     // the army belongs to the Necromancer
     const hasArmy = game.hasArmy();
-    if (hasArmy !== this.vHasArmy) { this.vHasArmy = hasArmy; this.squadsEl.style.display = hasArmy ? '' : 'none'; }
+    if (hasArmy !== this.vHasArmy) { this.vHasArmy = hasArmy; this.squadsEl.style.display = hasArmy ? '' : 'none'; document.documentElement.classList.toggle('has-army', hasArmy); } // the System's boxes sit higher then (ui/system.js)
 
     // Arise button: only while a soul is in reach
     const cost = game.soulNear >= 0 ? game.ariseCost : -1;

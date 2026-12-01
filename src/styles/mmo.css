@@ -1,0 +1,229 @@
+/* The fantasy-RPG look ("classic MMO"): navy panels with gold trim, brown-gold header bars, round portrait,
+   gold-rimmed skill orbs, Cinzel for titles. Loaded last. Every rule sits under html[data-ui="mmo"] (set in
+   main.js), so it wins over the older layers without !important, and removing the attribute shows the old look.
+   It only changes the look: positions and sizes of the buttons stay with core/hudLayout.js. */
+
+/* The display font: the letters of Cinzel, the digits (and % + /) of Exo 2, so numbers stay easy to read */
+@font-face { font-family: 'Noctis Display'; font-weight: 400 700; src: url('../../node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Noctis Display'; font-weight: 800 900; src: url('../../node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Noctis Display'; font-weight: 400 700; src: url('../../node_modules/@fontsource/exo-2/files/exo-2-latin-700-normal.woff2') format('woff2'); unicode-range: U+0025, U+002B, U+002F, U+0030-0039; }
+@font-face { font-family: 'Noctis Display'; font-weight: 800 900; src: url('../../node_modules/@fontsource/exo-2/files/exo-2-latin-800-normal.woff2') format('woff2'); unicode-range: U+0025, U+002B, U+002F, U+0030-0039; }
+
+/* ---- the tokens the older layers read ---- */
+html[data-ui='mmo'] {
+  --font-display: 'Noctis Display', 'Cinzel', 'Times New Roman', serif;
+  --font-ui: 'Exo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ink: #05060c;
+  --gold-1: #fff1c0;
+  --gold-2: #e0bc5a;
+  --gold-3: #c9a24a;
+  --gold-4: #5a4316;
+  --navy-1: #222b4a;
+  --navy-2: #121830;
+  --navy-3: #0a0e1e;
+  /* the wood becomes the brown-gold of header bars and the bottom bar */
+  --wood-hi: #7a5222;
+  --wood: #4a3010;
+  --wood-lo: #24160a;
+  /* parchment becomes a muted gold (second buttons, ribbons) */
+  --parch-hi: #f6e4b0;
+  --parch: #dcbd6e;
+  --parch-lo: #9c7634;
+  --brass: #ffd24a;
+  --brass-lo: #b8861a;
+  --slate-hi: #1c2442;
+  --slate-lo: #0b1022;
+  --leaf: #2ab84a;
+  --ribbon: #b8302a;
+  --teal: #3a8ad8;
+  --glass: linear-gradient(180deg, rgba(30, 38, 66, 0.95) 0%, rgba(11, 15, 32, 0.96) 100%);
+  --glass-soft: linear-gradient(180deg, rgba(30, 38, 66, 0.82) 0%, rgba(11, 15, 32, 0.88) 100%);
+  --frame: 0 0 0 var(--ol) var(--ink), inset 0 0 0 calc(var(--u) * 0.45) var(--gold-3), inset 0 0 0 calc(var(--u) * 0.8) var(--gold-4), inset 0 calc(var(--u) * 1.2) 0 calc(var(--u) * 0.9) rgba(255, 230, 170, 0.05);
+  --scratch: none;
+  --grain: none;
+  --rivet: radial-gradient(circle at 36% 32%, #fff4c8 0 14%, #e0bc5a 15% 46%, #6a4a14 47% 66%, var(--ink) 67% 72%, transparent 74%);
+  /* gold corners: a thin L with a small diamond (no gem, no leaves) */
+  --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%2305060c' stroke-width='5'/%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%23e0bc5a' stroke-width='2.4'/%3E%3Cpath d='M9 9l4-4 4 4-4 4z' fill='%23fff1c0' stroke='%2305060c' stroke-width='1.4'/%3E%3C/svg%3E");
+  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(40 0) scale(-1 1)'%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%2305060c' stroke-width='5'/%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%23e0bc5a' stroke-width='2.4'/%3E%3Cpath d='M9 9l4-4 4 4-4 4z' fill='%23fff1c0' stroke='%2305060c' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(0 40) scale(1 -1)'%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%2305060c' stroke-width='5'/%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%23e0bc5a' stroke-width='2.4'/%3E%3Cpath d='M9 9l4-4 4 4-4 4z' fill='%23fff1c0' stroke='%2305060c' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='translate(40 40) scale(-1 -1)'%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%2305060c' stroke-width='5'/%3E%3Cpath d='M3 37V10Q3 3 10 3H37' fill='none' stroke='%23e0bc5a' stroke-width='2.4'/%3E%3Cpath d='M9 9l4-4 4 4-4 4z' fill='%23fff1c0' stroke='%2305060c' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ================================ the HUD ================================ */
+/* the hunter's frame: a round portrait (the class emblem) in a gold ring, the bars in a navy plate */
+html[data-ui='mmo'] .lvl-badge {
+  clip-path: none;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  border-radius: 50%;
+  border: calc(var(--u) * 0.9) solid var(--gold-2);
+  background: var(--emb-cur, none) center 38% / 46% no-repeat, radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cc) 55%, #1c2442), #0b1022 75%);
+  box-shadow: 0 0 0 calc(var(--u) * 0.35) var(--gold-4), 0 0 0 calc(var(--u) * 0.7) var(--ink), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.6), inset 0 0 calc(var(--u) * 2) rgba(0, 0, 0, 0.7);
+  filter: none;
+  position: relative;
+  justify-content: flex-end;
+  z-index: 3;
+}
+/* the level: a gold plaque at the bottom of the ring */
+html[data-ui='mmo'] .lvl-badge b {
+  position: absolute;
+  right: calc(var(--u) * -1.4);
+  bottom: calc(var(--u) * -1.2);
+  min-width: calc(var(--u) * 6.4);
+  height: calc(var(--u) * 6.4);
+  padding: 0 calc(var(--u) * 0.6);
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: calc(var(--u) * 3);
+  color: #2a1a00;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: radial-gradient(circle at 35% 30%, var(--gold-1), var(--gold-3) 60%, #6a4a10);
+  border: calc(var(--u) * 0.5) solid #3a2a08;
+  box-shadow: 0 calc(var(--u) * 0.4) calc(var(--u) * 0.8) rgba(0, 0, 0, 0.6);
+}
+html[data-ui='mmo'] .lvl-badge small {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 1.2);
+  transform: translateX(-50%);
+  font: 800 calc(var(--u) * 1.6) var(--font-ui);
+  letter-spacing: 0.08em;
+  color: var(--gold-1);
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+/* the small emblem of the older look is in the ring now */
+html[data-ui='mmo'] .panel-player::before { display: none !important; }
+html[data-ui='mmo'] .pp-bars {
+  margin-left: calc(var(--u) * -3);
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6) calc(var(--u) * 1.2) calc(var(--u) * 4);
+  border-radius: 0 calc(var(--u) * 1.4) calc(var(--u) * 1.4) 0;
+  background: linear-gradient(180deg, rgba(28, 34, 58, 0.92), rgba(12, 16, 32, 0.94));
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.4) var(--gold-3), inset 0 0 0 calc(var(--u) * 0.7) var(--gold-4), 0 0 0 calc(var(--u) * 0.3) var(--ink), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.55);
+}
+/* glossy bars: green health, blue mana, purple experience */
+html[data-ui='mmo'] #hud .bar { border: calc(var(--u) * 0.3) solid #000; border-radius: calc(var(--u) * 0.6); background: #0a0a12; box-shadow: inset 0 calc(var(--u) * 0.3) calc(var(--u) * 0.6) rgba(0, 0, 0, 0.7); }
+html[data-ui='mmo'] #hud .bar > i { border-radius: calc(var(--u) * 0.3); background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 50%, rgba(0, 0, 0, 0.25)); }
+html[data-ui='mmo'] .pp-bars .bar.hp > i { background-color: #2ab84a; }
+html[data-ui='mmo'] .pp-bars .bar.mp > i { background-color: #2a6ad8; }
+html[data-ui='mmo'] .pp-bars .xp .bar > i { background-color: #8a4ad8; }
+html[data-ui='mmo'] .pp-bars .rk .bar > i { background-color: var(--gold-3); }
+html[data-ui='mmo'] #hud .bar span { font-family: var(--font-ui); font-weight: 800; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+html[data-ui='mmo'] .pp-bars .rk span { font-family: var(--font-ui); color: var(--gold-1); text-shadow: 0 1px 2px #000; }
+
+/* the quest tracker: no plate, gold titles and white lines with a shadow, like a tracker in an MMO */
+html[data-ui='mmo'] .qtrack { background: linear-gradient(90deg, rgba(8, 10, 22, 0.55), rgba(8, 10, 22, 0)); border: 0; border-left: calc(var(--u) * 0.5) solid var(--gold-3); border-radius: 0; box-shadow: none; }
+html[data-ui='mmo'] .qtrack small { font-family: var(--font-display); font-weight: 700; color: var(--brass); text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+html[data-ui='mmo'] .qtrack div { color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+html[data-ui='mmo'] .qtrack div b { font-family: var(--font-ui); font-weight: 800; color: #fff; }
+html[data-ui='mmo'] .qtrack div.done b, html[data-ui='mmo'] .qtrack div.done { color: #3aff6a; }
+
+/* the zone name: gold letters on a dark band, no wooden sign */
+html[data-ui='mmo'] .zone { background: linear-gradient(90deg, transparent, rgba(8, 10, 22, 0.75) 18%, rgba(8, 10, 22, 0.75) 82%, transparent); border: 0; box-shadow: none; border-radius: 0; }
+html[data-ui='mmo'] .zone b { font-family: var(--font-display); font-weight: 900; color: #ffe8a8; text-shadow: 0 2px 3px #000; }
+html[data-ui='mmo'] .zone small { font-family: var(--font-ui); font-weight: 700; color: #8ad08a; letter-spacing: 0.12em; }
+html[data-ui='mmo'] #hud.safe .zone small { color: #8ad08a; }
+html[data-ui='mmo'] .streak { background: linear-gradient(180deg, rgba(28, 34, 58, 0.92), rgba(12, 16, 32, 0.94)); border: 0; box-shadow: inset 0 0 0 calc(var(--u) * 0.4) var(--gold-3), 0 0 0 calc(var(--u) * 0.3) var(--ink); }
+
+/* the minimap: a gold ring */
+html[data-ui='mmo'] .minimap { box-shadow: 0 0 0 calc(var(--u) * 0.35) var(--ink), 0 0 0 calc(var(--u) * 1.3) var(--gold-2), 0 0 0 calc(var(--u) * 1.7) var(--gold-4), 0 0 0 calc(var(--u) * 2.1) var(--ink), 0 calc(var(--u) * 1.4) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.55); }
+
+/* the buttons at the top: brown-gold bars with a gold frame */
+html[data-ui='mmo'] .top-right .btn.pill,
+html[data-ui='mmo'] #btn-travel,
+html[data-ui='mmo'] #btn-menu,
+html[data-ui='mmo'] #btn-pause {
+  background-image: linear-gradient(180deg, #6a4618 0%, #3a240a 100%);
+  background-color: #3a240a;
+  color: #ffe8a8;
+  border: calc(var(--u) * 0.45) solid var(--gold-3);
+  border-radius: calc(var(--u) * 1.4);
+  box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), inset 0 calc(var(--u) * 0.3) 0 rgba(255, 230, 170, 0.25), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.55);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+}
+html[data-ui='mmo'] #btn-menu svg, html[data-ui='mmo'] #btn-pause svg, html[data-ui='mmo'] #btn-travel svg, html[data-ui='mmo'] .top-right #btn-pause svg { color: #ffe8a8 !important; filter: drop-shadow(0 1px 1px #000); }
+
+/* the round buttons: dark orbs with a gold rim, each skill in its own colour */
+html[data-ui='mmo'] .btn.round {
+  border: calc(var(--u) * 0.75) solid var(--gold-3);
+  background: radial-gradient(circle at 40% 32%, var(--orb, #3a3a5a), #0a0a14 78%);
+  box-shadow: 0 0 0 calc(var(--u) * 0.35) var(--ink), inset 0 0 0 calc(var(--u) * 0.3) var(--gold-4), inset 0 calc(var(--u) * 0.8) calc(var(--u) * 1.6) rgba(255, 255, 255, 0.12), 0 calc(var(--u) * 1) calc(var(--u) * 1.8) rgba(0, 0, 0, 0.55);
+}
+html[data-ui='mmo'] #btn-dodge { --orb: #2c4a7a; }
+html[data-ui='mmo'] #btn-skill0 { --orb: #4a3a8a; }
+html[data-ui='mmo'] #btn-skill1 { --orb: #1a5a4a; }
+html[data-ui='mmo'] #btn-skill2 { --orb: #6a4a1a; }
+html[data-ui='mmo'] #btn-skill3 { --orb: #5a1a1a; }
+html[data-ui='mmo'] .skill.ult { --orb: #6a1a3a; border-color: var(--gold-2); }
+html[data-ui='mmo'] #btn-arise { --orb: var(--cc-lo); }
+html[data-ui='mmo'] #btn-attack { --orb: #7a5020; border-width: calc(var(--u) * 1); border-color: var(--gold-2); }
+html[data-ui='mmo'] #btn-attack .knob, html[data-ui='mmo'] .btn.round .knob { background: none; box-shadow: none; border: 0; }
+html[data-ui='mmo'] .btn.round svg { color: #fff1d0; filter: drop-shadow(0 calc(var(--u) * 0.3) calc(var(--u) * 0.3) #000); }
+html[data-ui='mmo'] .btn.round small { font-family: var(--font-ui); font-weight: 800; background: #1a1430; color: #ffe8a8; border: calc(var(--u) * 0.25) solid var(--gold-3); }
+html[data-ui='mmo'] #joy .knob { background: radial-gradient(circle at 35% 30%, var(--gold-1), var(--gold-3) 60%, #6a4a10); }
+html[data-ui='mmo'] #joy { border-color: rgba(224, 188, 90, 0.55); }
+
+/* banners and toasts */
+html[data-ui='mmo'] .banner b { font-family: var(--font-display); font-weight: 900; color: #ffe070; }
+html[data-ui='mmo'] .banner small { font-family: var(--font-ui); }
+html[data-ui='mmo'] .toast { font-family: var(--font-ui); background: linear-gradient(90deg, transparent, rgba(12, 16, 32, 0.92) 12%, rgba(12, 16, 32, 0.92) 88%, transparent); color: #ffe8a8; }
+
+/* the older look sets these with !important: the same strength is needed here */
+html[data-ui='mmo'] #btn-travel, html[data-ui='mmo'] #btn-menu, html[data-ui='mmo'] #hud.safe #btn-travel { background-image: linear-gradient(180deg, #6a4618 0%, #3a240a 100%) !important; color: #ffe8a8 !important; }
+html[data-ui='mmo'] #btn-menu svg { color: #ffe8a8 !important; }
+/* the attack: a big bronze orb with a gold rim (the Warrior's rage still colours it) */
+html[data-ui='mmo'] #btn-attack { border: calc(var(--u) * 1) solid var(--gold-2); background: radial-gradient(circle at 40% 32%, #7a5020, #120a04 80%); box-shadow: 0 0 0 calc(var(--u) * 0.4) var(--ink), inset 0 0 0 calc(var(--u) * 0.35) var(--gold-4), 0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(0, 0, 0, 0.6); }
+html[data-ui='mmo'] #btn-attack .knob { background: radial-gradient(circle at 38% 30%, #ffe2a0 0%, #c9862a 45%, #5a3208 100%); box-shadow: inset 0 calc(var(--u) * -1) calc(var(--u) * 2) rgba(0, 0, 0, 0.4), 0 0 calc(var(--u) * 3) rgba(255, 190, 80, 0.45); border-radius: 50%; }
+html[data-ui='mmo'] #btn-attack .knob svg { color: #fff8e0; }
+/* an empty skill slot: a dashed gold circle with a + */
+html[data-ui='mmo'] .skill.none { background: rgba(10, 12, 24, 0.45) !important; border: calc(var(--u) * 0.4) dashed rgba(224, 188, 90, 0.6) !important; border-radius: 50%; }
+html[data-ui='mmo'] .skill.none::after { color: rgba(255, 232, 168, 0.7); }
+/* the grade sits on a small gold ribbon above the ring, the level on the plaque */
+html[data-ui='mmo'] .lvl-badge small { top: calc(var(--u) * -1.6); bottom: auto; padding: calc(var(--u) * 0.2) calc(var(--u) * 1.2); border-radius: 99px; background: linear-gradient(180deg, #6a4618, #2a1a06); border: calc(var(--u) * 0.3) solid var(--gold-3); }
+html[data-ui='mmo'] #btn-dodge, html[data-ui='mmo'] #btn-dodge.calm { border-color: var(--gold-3); background: radial-gradient(circle at 40% 32%, #2c4a7a, #0a0a14 78%); }
+/* tutorial and tip boxes: a navy window with a gold frame */
+html[data-ui='mmo'] .tut { background: linear-gradient(180deg, rgba(28, 34, 58, 0.96), rgba(11, 15, 32, 0.97)); border: calc(var(--u) * 0.45) solid var(--gold-3); box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), inset 0 0 0 calc(var(--u) * 0.3) var(--gold-4), 0 calc(var(--u) * 1.2) calc(var(--u) * 2.4) rgba(0, 0, 0, 0.6); }
+html[data-ui='mmo'] .tut-head small { color: var(--brass); font-family: var(--font-ui); }
+html[data-ui='mmo'] .tut-head b { font-family: var(--font-display); color: #ffe8a8; }
+html[data-ui='mmo'] .tut p { color: #e8e8ff; }
+/* the army chips: brown-gold bars like the top buttons; the chip of the order keeps its colour as a stripe */
+html[data-ui='mmo'] .sq-summon, html[data-ui='mmo'] .squad.resting .sq-summon, html[data-ui='mmo'] .sq-chip, html[data-ui='mmo'] .sq-revive {
+  font-family: var(--font-display); font-weight: 700; color: #ffe8a8; text-shadow: 0 1px 2px #000;
+  border: calc(var(--u) * 0.45) solid var(--gold-3); border-radius: calc(var(--u) * 1.4);
+  background: linear-gradient(180deg, #6a4618 0%, #3a240a 100%);
+  box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), inset 0 calc(var(--u) * 0.3) 0 rgba(255, 230, 170, 0.25), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.55);
+}
+html[data-ui='mmo'] .sq-chip { box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), inset calc(var(--u) * 0.8) 0 0 var(--bc), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.55); }
+html[data-ui='mmo'] .sq-chip b, html[data-ui='mmo'] .sq-chip small, html[data-ui='mmo'] .sq-chip span { color: #ffe8a8; font-family: var(--font-display); }
+
+/* ================================ the menu ================================ */
+/* the bottom bar: a dark navy bar with a gold edge, the tabs as brown-gold plates, the open one bright gold */
+html[data-ui='mmo'] .mn-nav {
+  background: linear-gradient(180deg, rgba(22, 28, 50, 0.97), rgba(8, 11, 24, 0.98));
+  box-shadow: 0 0 0 var(--ol) var(--ink), inset 0 0 0 calc(var(--u) * 0.4) var(--gold-3), inset 0 0 0 calc(var(--u) * 0.7) var(--gold-4), 0 calc(var(--u) * 0.9) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.6);
+}
+html[data-ui='mmo'] .mn-nav .mn-tab {
+  font-family: var(--font-display); font-weight: 700; color: #ffe8a8; text-shadow: 0 1px 2px #000;
+  background: linear-gradient(180deg, #5a3a10 0%, #2a1a06 100%);
+  border: calc(var(--u) * 0.35) solid var(--gold-4);
+  border-radius: calc(var(--u) * 1.2);
+}
+html[data-ui='mmo'] .mn-nav .mn-tab svg { color: #ffe8a8; }
+html[data-ui='mmo'] .mn-nav .mn-tab.on { background-image: linear-gradient(180deg, #fff1c0 0%, #e0bc5a 50%, #a87a1a 100%); color: #2a1a00; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); border-color: var(--gold-1); }
+html[data-ui='mmo'] .mn-nav .mn-tab.on svg { color: #2a1a00; }
+/* the close button: a dark red seal with a gold rim */
+html[data-ui='mmo'] .mn-x { background: radial-gradient(circle at 40% 32%, #c8402a, #5a0e08 80%); border: calc(var(--u) * 0.45) solid var(--gold-3); box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), 0 calc(var(--u) * 0.6) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.55); }
+/* the picked card and slot: a gold frame on deep navy (instead of purple) */
+html[data-ui='mmo'] .k-card.sel, html[data-ui='mmo'] .k-slot.sel { background: linear-gradient(180deg, rgba(58, 70, 120, 0.95), rgba(24, 30, 60, 0.97)); border-color: var(--gold-2); box-shadow: inset 0 0 0 calc(var(--u) * 0.4) var(--gold-2), 0 0 calc(var(--u) * 2.4) rgba(255, 210, 74, 0.35); }
+html[data-ui='mmo'] .k-card, html[data-ui='mmo'] .k-slot { background: linear-gradient(180deg, rgba(30, 38, 66, 0.92), rgba(14, 18, 36, 0.95)); }
+/* the skill and item circles: gold-rimmed */
+html[data-ui='mmo'] .k-card > i, html[data-ui='mmo'] .k-slot > i, html[data-ui='mmo'] .k-head > i { border-color: var(--gold-3); background: radial-gradient(circle at 40% 32%, #3a4a7a, #0a0e1e 78%); }
+
+/* the + of the stats: a small gold button */
+html[data-ui='mmo'] [data-act='stat'] { background-image: linear-gradient(180deg, #fff1c0 0%, #e0bc5a 50%, #a87a1a 100%) !important; color: #2a1a00 !important; border: calc(var(--u) * 0.3) solid #3a2a08; }
+html[data-ui='mmo'] [data-act='stat'][disabled] { background-image: linear-gradient(180deg, #3a3a4a, #1a1a26) !important; color: #6a6a80 !important; border-color: #2a2a3a; }
