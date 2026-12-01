@@ -227,3 +227,28 @@ html[data-ui='mmo'] .k-card > i, html[data-ui='mmo'] .k-slot > i, html[data-ui='
 /* the + of the stats: a small gold button */
 html[data-ui='mmo'] [data-act='stat'] { background-image: linear-gradient(180deg, #fff1c0 0%, #e0bc5a 50%, #a87a1a 100%) !important; color: #2a1a00 !important; border: calc(var(--u) * 0.3) solid #3a2a08; }
 html[data-ui='mmo'] [data-act='stat'][disabled] { background-image: linear-gradient(180deg, #3a3a4a, #1a1a26) !important; color: #6a6a80 !important; border-color: #2a2a3a; }
+
+/* ======================= the title screen and the pages ======================= */
+html[data-ui='mmo'] .scr-title {
+  background:
+    radial-gradient(ellipse 60% 70% at 28% 45%, rgba(70, 100, 200, 0.28) 0%, transparent 70%),
+    radial-gradient(ellipse at 80% 110%, rgba(224, 188, 90, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, #0e1428 0%, #04060e 100%);
+}
+html[data-ui='mmo'] .scr-load, html[data-ui='mmo'] .scr-newSlot, html[data-ui='mmo'] .scr-settings, html[data-ui='mmo'] .scr-board, html[data-ui='mmo'] .scr-online {
+  background: radial-gradient(ellipse at 50% 0%, #1c2648 0%, #070a16 70%);
+}
+/* the name: gold letters instead of the purple glow, the moon pale gold */
+html[data-ui='mmo'] .logo h1 {
+  background: linear-gradient(180deg, #fffbe8 0%, #ffe8a8 40%, #e0bc5a 70%, #8a6420 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(255, 200, 90, 0.45)) drop-shadow(0 calc(var(--u) * 0.6) 0 rgba(0, 0, 0, 0.7));
+}
+html[data-ui='mmo'] .logo .moon { color: #ffe8a8; filter: drop-shadow(0 0 calc(var(--u) * 4) #e0bc5a); animation: none; }
+/* the line under the name: a brown-gold bar with a gold frame (no plank) */
+html[data-ui='mmo'] .logo p { background: linear-gradient(180deg, #5a3a10, #2a1a06); border: calc(var(--u) * 0.35) solid var(--gold-3); border-radius: calc(var(--u) * 0.8); box-shadow: 0 0 0 calc(var(--u) * 0.25) var(--ink); color: #ffe8a8; }
+html[data-ui='mmo'] .title-bg i { background: #ffe8a8; box-shadow: 0 0 calc(var(--u) * 3) #e0bc5a; }
+/* the small square buttons of the title: navy plates with a gold frame */
+html[data-ui='mmo'] .tm-sq { background: linear-gradient(180deg, rgba(30, 38, 66, 0.96), rgba(11, 15, 32, 0.97)); border: calc(var(--u) * 0.4) solid var(--gold-3); box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--ink), inset 0 calc(var(--u) * 0.3) 0 rgba(255, 230, 170, 0.12), 0 calc(var(--u) * 0.8) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.55); }
+html[data-ui='mmo'] .tm-sq span { color: #ffe8a8; font-family: var(--font-display); }
