@@ -265,3 +265,23 @@ html[data-ui='mmo'] i.sk-orb svg { color: #fff !important; filter: drop-shadow(0
 html[data-ui='mmo'] .k-btns { flex: none; display: flex; flex-direction: column; flex-wrap: nowrap; gap: calc(var(--u) * 0.8); }
 html[data-ui='mmo'] .k-btns .ap-btn { flex: none; width: 100%; height: auto; min-height: calc(var(--u) * 7); padding-top: calc(var(--u) * 0.6); padding-bottom: calc(var(--u) * 0.6); font-size: calc(var(--u) * 2.3); }
 html[data-ui='mmo'] .skills .d-rows { flex: 1 1 auto; min-height: calc(var(--u) * 24); }
+
+/* ======================= the HUD, tidied (from what players press, core/usage.js) ======================= */
+/* the grade line: only the thin bar while nothing waits; its text (trial ready, evolution quest) when it does */
+html[data-ui='mmo'] .pp-bars .rk.quiet span { display: none; }
+html[data-ui='mmo'] .pp-bars .rk.quiet .bar { height: calc(var(--u) * 0.9); }
+/* the quest list folds away under its title */
+html[data-ui='mmo'] .qtrack small { cursor: pointer; display: flex; align-items: center; gap: calc(var(--u) * 1); }
+html[data-ui='mmo'] .qtrack small i { font-style: normal; color: var(--gold-1); margin-left: auto; padding-left: calc(var(--u) * 1.5); }
+html[data-ui='mmo'] .qtrack.fold { padding-top: calc(var(--u) * 0.5); padding-bottom: calc(var(--u) * 0.5); }
+/* travel (pressed about 5 times an hour): a small round button with its icon only */
+html[data-ui='mmo'] #btn-travel { width: calc(var(--u) * 7.6 * var(--btn, 1)); min-width: 0; min-height: calc(var(--u) * 7.6 * var(--btn, 1)); padding: 0; justify-content: center; border-radius: 50%; }
+html[data-ui='mmo'] #btn-travel span { display: none; }
+/* an empty skill slot: a round dashed ring with a +, also with the keyboard (no key label on it) */
+html[data-ui='mmo'] .skill.none::after, html.kb[data-ui='mmo'] .skill.none::after { content: '+'; inset: 0; top: 0; right: 0; bottom: 0; left: 0; transform: none; background: none; border: 0; width: auto; height: auto; color: rgba(255, 232, 168, 0.7); font-size: calc(var(--u) * 5 * var(--btn, 1)); font-weight: 300; }
+/* the attack charges: gold gems over the button */
+html[data-ui='mmo'] #btn-attack .ammo { gap: calc(var(--u) * 1); top: calc(var(--u) * -3.6); }
+html[data-ui='mmo'] #btn-attack .ammo i { height: calc(var(--u) * 1.9); border-radius: 99px; background: rgba(10, 10, 20, 0.75); border: calc(var(--u) * 0.3) solid var(--gold-4); box-shadow: 0 0 0 calc(var(--u) * 0.2) var(--ink); }
+html[data-ui='mmo'] #btn-attack .ammo i.full { background: linear-gradient(180deg, #fff1c0, #e0bc5a 55%, #a87a1a); border-color: var(--gold-1); box-shadow: 0 0 calc(var(--u) * 1.2) rgba(255, 210, 74, 0.8), 0 0 0 calc(var(--u) * 0.2) var(--ink); }
+/* the mana cost on a skill: a bigger blue drop with a white number */
+html[data-ui='mmo'] .btn.skill small { font-size: calc(var(--u) * 2.2); min-width: calc(var(--u) * 4.4); background: linear-gradient(180deg, #4a8ae8, #1a3a8a); color: #fff; border-color: #bfe0ff; }

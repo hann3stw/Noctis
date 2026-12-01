@@ -148,8 +148,18 @@ export class Hud {
     this.qEl = $('.qtrack');
     this.qKey = '';
     this.qT = 0;
+    try { this.qFold = localStorage.getItem('noctis.qfold') === '1'; } catch (e) { this.qFold = false; }
     this.qEl.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      // the title folds the list away (and back); a line opens the Quests page
+      if (e.target.closest('small')) {
+        this.qFold = !this.qFold;
+        try { localStorage.setItem('noctis.qfold', this.qFold ? '1' : '0'); } catch (err) { /* no storage */ }
+        this.qKey = '';
+        this.qT = 0;
+        play('ui');
+        return;
+      }
       if (!game.menu.isOpen && game.gates.active < 0) { play('ui'); game.menu.open('quests'); }
     });
     this.hpFill = $('.bar.hp i');
@@ -206,6 +216,7 @@ export class Hud {
     this.rkBox = $('.rk');
     this.rkFill = $('.rk .bar i');
     this.rkText = $('.rk span');
+    this.badgeEl = $('.lvl-badge');
     this.hpTrail = $('.bar.hp em');
     this.zoneCard = $('.zone-card');
     this.zoneCardT = 0;
@@ -696,13 +707,15 @@ export class Hud {
     const game = this.game, Q = game.quests;
     const hide = game.gates.active >= 0 || !!game.tutorial || !!game.tips.cur || game.player.dead;
     const open = Q.list.filter((q) => !q.claimed);
-    let key = hide || !open.length ? '' : open.map((q) => q.kind + q.have + q.done).join();
+    let key = hide || !open.length ? '' : (this.qFold ? 'f' : '') + open.map((q) => q.kind + q.have + q.done).join();
     if (key === this.qKey) return;
     this.qKey = key;
     this.qEl.classList.toggle('on', !!key);
     if (!key) return;
-    this.qEl.innerHTML = `<small>${t('quest.track')}</small>` + open.map((q) =>
-      `<div class="d${q.d}${q.done ? ' done' : ''}"><span>${Q.text(q)}</span><b>${q.done ? t('quest.ready') : q.have + '/' + q.n}</b></div>`).join('');
+    const done = open.filter((q) => q.done).length;
+    this.qEl.classList.toggle('fold', this.qFold);
+    this.qEl.innerHTML = `<small>${t('quest.track')}${this.qFold ? ` · ${done}/${open.length}` : ''}<i>${this.qFold ? '▸' : '▾'}</i></small>` + (this.qFold ? '' : open.map((q) =>
+      `<div class="d${q.d}${q.done ? ' done' : ''}"><span>${Q.text(q)}</span><b>${q.done ? t('quest.ready') : q.have + '/' + q.n}</b></div>`).join(''));
   }
 
   update(dt) {
@@ -780,9 +793,12 @@ export class Hud {
       this.vRk = rkSig;
       this.rkFill.style.transform = 'scaleX(' + rp + ')';
       this.rkBox.classList.toggle('due', due);
+      this.rkBox.classList.toggle('quiet', !due && !quest); // only the thin bar then (styles/mmo.css)
       this.rkBox.style.display = maxed ? 'none' : '';
-      this.rkText.textContent = quest ? t('evo.quest') : due ? t('hud.trialReady') + (perf ? ' · ' + perf : '')
-        : ri + 1 < RANKS.length ? t('hud.nextRank', { rank: RANKS[ri + 1], level: cap + 1 }) : t('hud.toAbyss', { level: CONFIG.levels.maxLevel });
+      const next = ri + 1 < RANKS.length ? t('hud.nextRank', { rank: RANKS[ri + 1], level: cap + 1 }) : t('hud.toAbyss', { level: CONFIG.levels.maxLevel });
+      this.rkText.textContent = quest ? t('evo.quest') : due ? t('hud.trialReady') + (perf ? ' · ' + perf : '') : next;
+      this.rkBox.title = next;
+      if (this.badgeEl) this.badgeEl.title = next;
     }
     // the badge on the menu: how many pages have something new (points, items, skills, class, quests ...)
     if ((this.hintT = (this.hintT || 0) - dt) <= 0) {
