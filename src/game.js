@@ -5,6 +5,7 @@ import { Goals } from './core/goals.js';
 import { track, setTrackCtx } from './core/track.js';
 import { Forge } from './core/forge.js';
 import { Mastery } from './core/mastery.js';
+import { Utilities } from './core/utilities.js';
 import { baseOf, skillOk, specAllowed } from './core/classes.js';
 import { mechanicOf } from './core/classComponents.js';
 import { mechOf, resetMechanics } from './core/classMechanics.js';
@@ -167,6 +168,7 @@ export class Game {
     setRunes(this.runes);
     this.mastery = new Mastery(this, save && save.mastery); // skills grow with use (core/mastery.js)
     setMastery(this.mastery);
+    this.utils = new Utilities(this, save && save.utilities); // utility skills: no slot, always at work (core/utilities.js)
     this.profile = new Profile(save && save.profile); // how the hunter plays (the Path uses it)
     this.path = new Paths(this, save && save.path); // the class tree (before the player: it adds bonuses)
     this.forge = new Forge(this, save && save.forge); // the spells of the Mage's forge (they are skills: before the player loads)
@@ -315,6 +317,7 @@ export class Game {
       goals: this.goals.serialize(),
       runes: this.runes.serialize(),
       mastery: this.mastery.serialize(),
+      utilities: this.utils.serialize(),
       forge: this.forge.serialize(),
       xpBoostT: Math.round(this.xpBoostT),
       gateTiers: [...this.gateTiers],
@@ -906,6 +909,7 @@ export class Game {
     this.waypoint.update(dt);
     this.hunts.update(dt);
     this.mastery.update(dt);
+    this.utils.update(dt);
   }
 
   // Entering the camp or an outpost: discover it, make it the respawn point
@@ -979,7 +983,7 @@ export class Game {
   // Fast travel between the camp and discovered outposts (only from a safe place).
   travel(si) {
     const P = this.player, s = this.world.safes[si];
-    if (!s || P.dead || !P.inCamp) return;
+    if (!s || P.dead || !(P.inCamp || this.utils.travelAnywhere())) return; // Pathfinder (Rare): from anywhere out of a fight
     if (this.world.islandRankAt(s.x, s.z) > this.rankIndex) { this.hud.toast(t('map.sealed', { rank: RANKS[this.world.islandRankAt(s.x, s.z)] })); return; }
     P.x = s.x;
     P.z = s.z + (s.zone < 0 ? 5 : 3);
@@ -1303,6 +1307,7 @@ export class Game {
     const km = this.path.rule('killMana');
     if (km && !this.player.dead) this.player.mana = Math.min(this.player.maxMana, this.player.mana + this.player.maxMana * km);
     if (src < 0) { this.player.onKill(); this.mastery.onKill(); }
+    this.utils.onKill(tier); // Tracking grows with the hunt
     this.path.onKill(tier); // class skill Rally
     // Volatile: enemies in gates explode when they die
     const ex = this.modOn('explode');

@@ -926,6 +926,7 @@ export const CONFIG = {
     // grade (F: 0.25 each); keystones, combos and sockets count the weights.
     selections: [5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 120, 140, 160, 180, 230, 260, 290, 320, 380, 410, 440, 470, 540, 580, 620, 660, 700, 800, 850, 900, 950, 1030, 1060, 1130, 1160, 1230, 1260, 1290],
     firstWeight: 0.25, // weight of a pick in grade F (there was none before)
+    utilityChance: 0.3, // chance that the last card of a selection offers a utility skill instead of a skill (core/utilities.js)
     stageScale: 0.06, // a later stage is stronger: 1 + stageScale x (stage - 1)
     rarityMult: [1, 1.15, 1.3, 1.5, 1.8], // Common .. Legendary
     modShare: 0.5,

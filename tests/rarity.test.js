@@ -33,3 +33,24 @@ test('the shape grows from Rare on, by aim', () => {
   assert.equal(shapeByTier({ aim: 'self', radius: 5, duration: 6 }, 2).duration, 6.96);
   assert.ok(POWER_LEVELS < TIERS.length - 1);
 });
+
+import { Utilities, UTILITY_IDS } from '../src/core/utilities.js';
+
+test('utility skills: learned once, no slot, rise in rarity by doing', () => {
+  const g = game();
+  g.mastery = new Mastery(g, {});
+  g.gates = { active: -1 };
+  const U = new Utilities(g, ['stealth', 'bogus', 'stealth']);
+  assert.deepEqual(U.owned, ['stealth']);
+  assert.equal(UTILITY_IDS.length, 5);
+  assert.ok(U.aggroMult < 1 && U.aggroMult > 0.45);
+  assert.equal(U.tier('traps'), -1);
+  assert.ok(U.learn('traps') && !U.learn('traps'));
+  g.fightHold = 0;
+  assert.ok(U.ambush() > 0);
+  g.fightHold = 6;
+  assert.equal(U.ambush(), 0);
+  for (let i = 0; i < 20; i++) U.onTrap();
+  assert.equal(U.tier('traps'), 1);
+  assert.deepEqual(new Utilities(g, U.serialize()).owned, ['stealth', 'traps']);
+});

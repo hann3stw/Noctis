@@ -63,13 +63,16 @@ export class Ranger {
   }
 
   // a trap of a skill: it waits for an enemy
-  addTrap(x, z, def, dmg) {
-    const R = CONFIG.ranger;
-    if (this.traps.length >= R.traps) this.traps.shift();
-    this.traps.push({ x, z, r: def.radius, dmg, stun: def.stun || 0, color: def.stun ? 0x7fd6a0 : 0xff9040, life: R.trapLife });
+  // (opt.util: a snare of the Traps utility skill, core/utilities.js; they have their own cap)
+  addTrap(x, z, def, dmg, opt = {}) {
+    const R = CONFIG.ranger, util = !!opt.util, cap = util ? opt.cap : R.traps;
+    const mine = this.traps.filter((tr) => tr.util === util);
+    if (mine.length >= cap) this.traps.splice(this.traps.indexOf(mine[0]), 1);
+    this.traps.push({ x, z, r: def.radius, dmg, stun: def.stun || 0, color: util ? 0xd6c27f : def.stun ? 0x7fd6a0 : 0xff9040, life: R.trapLife, util });
   }
 
   update(dt) {
+    this.updateTraps(dt); // traps work for every class (the Traps utility skill)
     const g = this.game, R = CONFIG.ranger;
     if (!g.hasCompanion()) return;
     // the companion
@@ -98,7 +101,10 @@ export class Ranger {
         if (u.plv < z.level) { u.plv = z.level; A.recalc(u); u.hp = u.maxHp; }
       }
     }
-    // the traps
+  }
+
+  updateTraps(dt) {
+    const g = this.game;
     if (!this.traps.length) return;
     const E = g.enemies, fx = g.effects;
     const pulse = (this.pulse += dt) > 0.7;
@@ -118,6 +124,7 @@ export class Ranger {
       }
       if (!hit) continue;
       this.traps.splice(k, 1);
+      if (tr.util && g.utils) g.utils.onTrap();
       g.zones.add(tr.x, tr.z, tr.r, 0.05, 1, 0, tr.dmg, tr.stun, tr.color);
       fx.ring(tr.x, tr.z, 0.4, tr.r + 1, tr.color, 0.4);
       fx.burst(tr.x, 1, tr.z, 24, tr.color, 7, 0.24, 0.7);

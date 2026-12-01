@@ -830,6 +830,7 @@ export class Enemies {
     const px = P.x, pz = P.z;
     const army = game.army;
     const playerOk = !P.dead && !P.inCamp;
+    const aggroMult = game.utils && gates.active < 0 ? game.utils.aggroMult : 1; // enemies notice a stealthy hunter later
     const activeR2 = S.activeRadius * S.activeRadius;
     const renderR2 = gfx.renderRadius * gfx.renderRadius;
     const leash2 = E.leash * E.leash;
@@ -927,7 +928,7 @@ export class Enemies {
         st = this.state[i];
       } else {
         if (st === ST_IDLE) {
-          if (targetable && dist < def.aggroRange) this.packAggro[p] = 1;
+          if (targetable && dist < def.aggroRange * aggroMult) this.packAggro[p] = 1; // Stealth (core/utilities.js)
           if (this.packAggro[p] && targetable) {
             st = ST_CHASE;
           } else {

@@ -27,6 +27,7 @@ import { STAT_KEYS } from '../entities/player.js';
 import { RANKS } from '../world/gates.js';
 import { skillDef, SHAPE } from '../combat/skills.js';
 import { TIERS, SHAPE_FROM } from '../core/mastery.js';
+import { utilVars } from '../core/utilities.js';
 import {
   EQUIP_SLOTS, RARITY_CSS, itemName, weaponDamage, weaponDps, armorDefense, armorBonus, bonusText,
   upgradeCost, dismantleValue, itemPower, slotOf, attuneLevel, attuneCost,
@@ -695,7 +696,7 @@ export class Menu {
         + (cb ? `<div class="pa-ks combo"><small>${t('path.combo', { name: t('combo.' + cb) })}</small><span>${flat(this.pathLines(CONFIG.paths.combos[cb].bonus, {}))}</span></div>` : '');
       const spHtml = cls.sp ? this.specialHtml(cls.sp) : '';
       // the skill this selection brings (a new skill or ultimate of the class)
-      const skHtml = cls.sk ? `<div class="pa-skill"><small>${t(CONFIG.ultimates[cls.sk] ? 'path.newUltimate' : 'path.newSkill')}</small><b>${t('skill.' + cls.sk)}</b></div>` : `<div class="pa-skill und"><small>${t('path.understand')}</small></div>`;
+      const skHtml = cls.sk ? `<div class="pa-skill"><small>${t(CONFIG.ultimates[cls.sk] ? 'path.newUltimate' : 'path.newSkill')}</small><b>${t('skill.' + cls.sk)}</b></div>` : cls.ut ? `<div class="pa-skill ut"><small>${t('path.newUtility')}</small><b>${t('ut.' + cls.ut)}</b><span>${t('ut.' + cls.ut + '.desc')}</span></div>` : `<div class="pa-skill und"><small>${t('path.understand')}</small></div>`;
       return `<div class="pa-card pick l-${cls.core} r-${cls.rarity}${cls.sp ? ' sp sp-' + cls.sp.split(':')[0] : ''}">${role}<em>${t('rarity.' + cls.rarity)} · ${t('class.core.' + cls.core)}${cls.mod ? ' + ' + t('class.core.' + cls.mod) : ''}</em><b>${Pa.offerName(cls)}</b>
         <ul>${this.pathLines(Pa.bonusOf(cls, st), Pa.rulesOf(cls, st))}${un}</ul>${skHtml}<p>${this.skillText(cls.core, lvl)}</p>${spHtml}${extra}${cs}
         <button class="ap-btn gold" data-act="pathPick" data-id="${i}">${t('path.choose')}</button></div>`;
@@ -1034,6 +1035,20 @@ export class Menu {
     return ` <span class="tier t-${k}">${t('tier.' + k)}</span>`;
   }
 
+  // the utility skills (core/utilities.js): no slot, always at work; their rarity and what it does now
+  utilityCards() {
+    const U = this.game.utils;
+    if (!U.owned.length) return '';
+    const M = this.game.mastery;
+    return `<h4 class="ut-h">${t('ut.heading')}</h4>` + U.owned.map((id) => {
+      const k = U.key(id), n = U.tier(id), need = M.need(k);
+      return `<div class="mp-dodge ut-card"><b>${t('ut.' + id)} <span class="tier t-${TIERS[n]}">${t('tier.' + TIERS[n])}</span></b>
+        <small>${t('ut.' + id + '.now', utilVars(U, id))}${n >= 3 ? ' · ' + t('ut.' + id + '.rare') : ' · ' + t('ut.rareNext', { what: t('ut.' + id + '.rare') })}</small>
+        <div class="mp-bar"><i style="width:${Math.round(M.progress(k) * 100)}%"></i></div>
+        <small>${need ? t('ut.' + id + '.grow') : t('mastery.max')}</small></div>`;
+    }).join('');
+  }
+
   // the dodge grows with every dodge
   dodgeCard() {
     const M = this.game.mastery, lv = M.dodgeLevel(), n = M.dodgeNeed();
@@ -1144,7 +1159,7 @@ export class Menu {
         <div class="d-btns k-btns">${btns}</div>`;
     }
     return `<div class="skills">
-      <div class="k-left"><h4>${t('skills.equipped')}</h4>${slots}${this.dodgeCard()}${this.game.forge.open ? `<button class="ap-btn" data-act="forgeOpen">${t('forge.open')}</button>` : ''}</div>
+      <div class="k-left"><h4>${t('skills.equipped')}</h4>${slots}${this.dodgeCard()}${this.utilityCards()}${this.game.forge.open ? `<button class="ap-btn" data-act="forgeOpen">${t('forge.open')}</button>` : ''}</div>
       <div class="k-mid" data-scroll="skills">${list}</div>
       <div class="g-right">${detail}</div></div>`;
   }

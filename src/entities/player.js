@@ -370,6 +370,7 @@ export class Player {
     const vh = this.game.path && this.game.path.skillOf('void'); // class skill Abyssal Hunger (Void): in a gate or the Abyss
     if (vh && (this.game.gates.active >= 0 || (this.game.abyss && this.game.abyss.on))) m *= 1 + vh.def.value[vh.level];
     if (this.buffT > 0) m *= 1 + this.buffV; // Primal Apex and other damage buffs
+    if (this.game.utils) m *= 1 + this.game.utils.ambush(); // Stealth: the opening strike of a fight
     return m;
   }
 
@@ -816,6 +817,7 @@ export class Player {
         this.dirX = this.dodgeX;
         this.dirZ = this.dodgeZ;
         this.dodgeT = c.dodge.duration;
+        if (game.utils && game.gates.active < 0) game.utils.onDodge(this.x, this.z); // Traps: a snare where the dodge began
         this.counts.dodge++;
         game.profile.dodges++;
         if (game.aff) game.aff.record('dodgeSuccess');
@@ -842,7 +844,10 @@ export class Player {
       let sp = this.speed * (this.rageT > 0 ? 1 + CONFIG.skills.bloodRage.speed : 1) * (this.chillT > 0 ? 1 - CONFIG.traits.chill.slow : 1);
       if (this.sprint) sp = Math.max(sp, Math.min(CONFIG.player.shadowStep.maxSpeed, sp * this.sprintMult()));
       // the islands of higher ranks are bigger: out of a fight (and outside the gates) the hunter travels faster with every rank
-      if (!(game.fightHold > 0) && game.gates.active < 0) sp *= 1 + CONFIG.player.travelSpeed * game.rankIndex;
+      if (!(game.fightHold > 0) && game.gates.active < 0) {
+        sp *= 1 + CONFIG.player.travelSpeed * game.rankIndex;
+        if (game.utils) sp *= game.utils.speedAt(this.x, this.z); // Pathfinder: faster on paths, bridges and fords
+      }
       nx += mx * sp * dt;
       nz += mz * sp * dt;
     }

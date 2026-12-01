@@ -189,6 +189,20 @@ HTTPS (or localhost) for offline mode and installing.
   (`combat/skills.js` SHAPE: cones wider, lines wider and longer, areas bigger,
   self skills last longer). Perks at Rare and Ancient. Older mastery shows its
   rarity at once.
+- Utility skills (`core/utilities.js`): passive, no slot. The last card of a
+  selection can offer one (`paths.utilityChance`). They rise in rarity by doing
+  what they are about, and from Rare on each opens more:
+  - Tracking: every enemy and the hunted monster on the minimap, which sees
+    further; from Rare on elites and bosses on the big map (grows with the hunt).
+  - Stealth: enemies notice you later, the opening strike hits harder; from Rare
+    on for the first 3 s of the fight (grows with fights begun unseen).
+  - Traps: a dodge leaves a snare that holds and hurts (the Ranger's traps, now
+    for every class; own cap; grows with snares sprung).
+  - Treasure Sense: chests on the maps even under the fog, better chest items;
+    from Rare on the places of interest of unexplored islands (grows with chests).
+  - Pathfinder: faster on paths, bridges and fords out of a fight; from Rare on
+    fast travel from anywhere out of a fight (grows with the way walked).
+  Insight cards raise them too.
 - Stats like in the books: every level brings race stats (on all five), class
   stats (on the class's main stats, `progression.classStats`) and free points,
   more in every grade (`raceStats`, `classStatsPerLevel`, `pointsPerLevel`);

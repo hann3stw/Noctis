@@ -74,7 +74,7 @@ export class Mastery {
       if (lv >= LEVELS.length) continue;
       const before = lv;
       this.xp[id] = (this.xp[id] || 0) + share * (LEVELS[lv] - (lv ? LEVELS[lv - 1] : 0));
-      if (this.level(id) > before) { this.ver++; this.game.hud.toast(t('mastery.skillUp', { skill: t('skill.' + id), tier: t('tier.' + TIERS[this.level(id)]) })); }
+      if (this.level(id) > before) { this.ver++; this.game.hud.toast(t('mastery.skillUp', { skill: t(id.startsWith('u:') ? 'ut.' + id.slice(2) : 'skill.' + id), tier: t('tier.' + TIERS[this.level(id)]) })); }
     }
   }
 

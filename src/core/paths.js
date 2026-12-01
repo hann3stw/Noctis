@@ -65,7 +65,7 @@ export class Paths {
     this.chosen = []; // [{ core, mod, rarity, st? }] one per stage
     this.legacy = false; // the picks were converted from the old nodes: a Respec Token is due
     if ((S.v === 2 || S.v === 3) && Array.isArray(S.chosen)) {
-      this.chosen = S.chosen.filter(okClass).map((c) => ({ core: c.core, mod: c.mod || '', rarity: c.rarity, ...(c.st !== undefined ? { st: c.st } : {}), ...(c.sp ? { sp: c.sp } : {}), ...(c.w ? { w: c.w } : {}), ...(c.sk ? { sk: c.sk } : {}) }));
+      this.chosen = S.chosen.filter(okClass).map((c) => ({ core: c.core, mod: c.mod || '', rarity: c.rarity, ...(c.st !== undefined ? { st: c.st } : {}), ...(c.sp ? { sp: c.sp } : {}), ...(c.w ? { w: c.w } : {}), ...(c.sk ? { sk: c.sk } : {}), ...(c.ut ? { ut: c.ut } : {}) }));
       this.legacy = !!S.legacy;
     } else if (Array.isArray(S.chosen)) {
       S.chosen.filter((id) => LEGACY[id]).forEach((id, i) => this.chosen.push({ core: LEGACY[id], mod: '', rarity: 1, st: OLD_STAGES[i] || i + 1 }));
@@ -254,6 +254,12 @@ export class Paths {
     for (let i = 0; i < list.length && pool.length; i++) {
       if (i > 0 && Math.random() < 0.35 && pool.length < 3) break; // late in a grade: not every card needs one
       list[i].sk = pool.shift();
+    }
+    // a utility skill (core/utilities.js) on the last card: where it has no skill, or now and then instead of it
+    const U = this.game.utils, open = U ? U.open() : [];
+    if (open.length && list.length > 1) {
+      const last = list[list.length - 1];
+      if (!last.sk || Math.random() < C().utilityChance) { delete last.sk; last.ut = open[(st * 13) % open.length]; }
     }
   }
 
@@ -576,16 +582,20 @@ export class Paths {
     const cls = this.options()[i];
     if (!cls) return false;
     const stage = this.stage(), step = auto ? null : this.stepFor(stage), opt = this.stepOption(i, step);
-    this.chosen.push({ core: cls.core, mod: cls.mod, rarity: cls.rarity, st: this.stageRank(stage), w: selectionWeight(stage), ...(cls.sp ? { sp: cls.sp } : {}), ...(cls.sk ? { sk: cls.sk } : {}) });
+    this.chosen.push({ core: cls.core, mod: cls.mod, rarity: cls.rarity, st: this.stageRank(stage), w: selectionWeight(stage), ...(cls.sp ? { sp: cls.sp } : {}), ...(cls.sk ? { sk: cls.sk } : {}), ...(cls.ut ? { ut: cls.ut } : {}) });
     // the skill of the card is learned at once and goes straight into a slot: a free one, else the hunter picks
     // which one it replaces (the replaced skill stays learned and can be put back in the camp)
     if (cls.sk && !this.game.player.known.includes(cls.sk)) {
       const P = this.game.player;
       P.learn(cls.sk);
       if (!P.slots.includes(cls.sk)) this.game.pendingReplace = cls.sk;
+    } else if (cls.ut && this.game.utils) {
+      this.game.utils.learn(cls.ut); // a utility skill: no slot, always at work
     } else if (this.game.mastery && this.game.mastery.understand) {
-      // a card without a new skill deepens the understanding of the skills in the slots (their rarity)
-      this.game.mastery.understand(this.game.player.slots, UNDERSTAND);
+      // a card without a new skill deepens the understanding of the skills in the slots and the utility skills
+      const U = this.game.utils;
+      this.game.mastery.understand([...this.game.player.slots, ...(U ? U.owned.map((id) => U.key(id)) : [])], UNDERSTAND);
+      if (U) U.cache();
     }
     this.offer = null;
     this.dirty = true;

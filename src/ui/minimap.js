@@ -222,13 +222,33 @@ function paintWorld(game, g, W, H, cx, cz, k, big, chests = true) {
     }
   }
 
-  // chests that are ready, where the land is explored
-  const L = game.loot, cs = Math.max(2.5, S / (big ? 110 : 60));
+  // chests that are ready, where the land is explored (Treasure sense: also under the fog, within its range)
+  const L = game.loot, cs = Math.max(2.5, S / (big ? 110 : 60)), U = game.utils;
+  const sense = U.val('treasure', 'range'), P0 = game.player, sense2 = sense ? sense * sense : 0;
   for (let i = 0; chests && i < L.chestCount; i++) {
     if (L.cT[i] > 0) continue;
     const sx = X(L.cx[i]), sy = Y(L.cz[i]);
-    if (sx < -cs || sx > W + cs || sy < -cs || sy > H + cs || !game.fog.explored(L.cx[i], L.cz[i])) continue;
+    if (sx < -cs || sx > W + cs || sy < -cs || sy > H + cs) continue;
+    if (!game.fog.explored(L.cx[i], L.cz[i]) && !(sense2 && (L.cx[i] - P0.x) ** 2 + (L.cz[i] - P0.z) ** 2 < sense2)) continue;
     ICON.chest(g, sx, sy, cs);
+  }
+  // Treasure sense (Rare): the places of interest of islands still in the fog
+  if (big && U.tier('treasure') >= 3) {
+    g.fillStyle = 'rgba(255, 214, 90, 0.85)';
+    for (const l of game.world.map.landmarks) {
+      if (game.fog.explored(l.x, l.z)) continue;
+      const sx = X(l.x), sy = Y(l.z), r = Math.max(2.5, S / 140);
+      g.beginPath(); g.moveTo(sx, sy - r * 1.6); g.lineTo(sx + r, sy); g.lineTo(sx, sy + r * 1.6); g.lineTo(sx - r, sy); g.closePath(); g.fill();
+    }
+  }
+  // Tracking (Rare): the elites and bosses of explored land on the big map
+  if (big && U.tier('tracking') >= 3) {
+    const E = game.enemies, d = Math.max(2, S / 160);
+    for (let i = 0; i < E.count; i++) {
+      if (!E.alive[i] || E.tier[i] < 1 || !game.fog.explored(E.x[i], E.z[i])) continue;
+      g.fillStyle = E.tier[i] === 1 ? '#ffc030' : '#ff4050';
+      g.beginPath(); g.arc(X(E.x[i]), Y(E.z[i]), d * (E.tier[i] === 3 ? 2 : 1.3), 0, Math.PI * 2); g.fill();
+    }
   }
 
   // the camp and the Abyss portal
@@ -325,23 +345,26 @@ export class Minimap {
       g.arc(half, half, CONFIG.gates.arenaRadius * k, 0, Math.PI * 2);
       g.fill();
     } else {
-      cx = P.x; cz = P.z; R = CONFIG.minimap.localRadius;
+      cx = P.x; cz = P.z; R = CONFIG.minimap.localRadius * (game.utils.val('tracking', 'radius') || 1); // Tracking: it sees further
       ({ X, Y } = paintWorld(game, g, S, S, cx, cz, half / R, false));
     }
 
-    // elites, champions, bosses and helpers
+    // elites, champions, bosses and helpers (Tracking: every enemy, dimmer)
     const E = game.enemies;
-    const dot = Math.max(2, S / 45);
+    const dot = Math.max(2, S / 45), track = game.utils.has('tracking');
     for (let k2 = 0; k2 < E.activeCount; k2++) {
       const i = E.active[k2];
       if (!E.alive[i]) continue;
       const tier = E.tier[i];
-      if (tier === 0 && arena < 0) continue;
-      g.fillStyle = tier === 1 ? '#ffc030' : tier >= 2 ? '#ff4050' : '#ff8090';
+      if (tier === 0 && arena < 0 && !track) continue;
+      g.fillStyle = tier === 1 ? '#ffc030' : tier >= 2 ? '#ff4050' : arena < 0 ? 'rgba(255, 128, 144, 0.55)' : '#ff8090';
       g.beginPath();
       g.arc(X(E.x[i]), Y(E.z[i]), dot * (tier === 3 ? 2 : tier === 2 ? 1.4 : 1), 0, Math.PI * 2);
       g.fill();
     }
+    // Tracking: the hunted monster
+    const hi = game.hunts.i;
+    if (track && hi >= 0 && E.alive[hi]) ICON.hunt(g, X(E.x[hi]), Y(E.z[hi]), Math.max(4, S / 30));
     // army
     g.fillStyle = css(game.army.auraHex);
     for (const u of game.army.fighters) { // the active shadows and the companion
@@ -751,8 +774,9 @@ class BigMap {
         sub = s.si === game.respawnIndex ? t('travel.respawn') : t('map.yourOutpost');
         if (s.si === P.safeIndex) extra = t('travel.here');
         else {
-          btns.push(`<button class="ap-btn" data-act="travel"${P.inCamp ? '' : ' disabled'}>${t('travel.go')}</button>`);
-          if (!P.inCamp) extra = t('map.travelFrom');
+          const can = P.inCamp || game.utils.travelAnywhere(); // Pathfinder (Rare): from anywhere out of a fight
+          btns.push(`<button class="ap-btn" data-act="travel"${can ? '' : ' disabled'}>${t('travel.go')}</button>`);
+          if (!can) extra = t('map.travelFrom');
         }
       } else {
         sub = t('map.enemyOutpost');
