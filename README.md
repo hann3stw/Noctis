@@ -155,6 +155,18 @@ HTTPS (or localhost) for offline mode and installing.
   in its place (`levels.xpRank`). Every zone covers the levels of its grade;
   enemies get higher levels (up to about x6 stronger) the deeper one goes into
   their island.
+- The Evolution (`src/core/evolution.js`, window `src/ui/evolutionPanel.js`):
+  the class is chosen at the start (grade F), the class can turn into its sibling
+  at E, evolution classes come at D (the class steps from C on). Passing the
+  trial at the peak of a grade evolves the hunter: a title, [Evolution (E)], or
+  [Perfect Evolution (E)] when the class steps and the Path pick of the grade
+  were taken and all outposts of its island captured first (+ stats on all five,
+  the perfect one 10 % more; the HUD shows how much is done at the peak). From
+  grade C on a spirit is chosen (Hunter, Arcane, Warden, Sovereign; taking one
+  again deepens it), and when a grade brings no new class, a version of the class
+  (Steadfast, Focused, Reckless: more class stats, or a price). From the peak of
+  D on the trial waits for the evolution quest: clear a Hard or harder gate of
+  one's own island.
 - Stats like in the books: every level brings race stats (on all five), class
   stats (on the class's main stats, `progression.classStats`) and free points,
   more in every grade (`raceStats`, `classStatsPerLevel`, `pointsPerLevel`);

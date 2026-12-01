@@ -459,6 +459,7 @@ export class Gates {
       game.hud.toast(t('toast.essence', { n: ess }));
       if (!game.defeatedGates.includes(zone.id)) game.defeatedGates.push(zone.id);
       game.quests.add('gate', { diff: gate.diff });
+      game.onGateWon(gate); // the evolution quest (core/evolution.js)
       track('gate_clear', { z: gate.zone, d: gate.diff, tier: tier || 0, sec: Math.round((performance.now() - (this.t0 || performance.now())) / 1000) });
       if (this.contractRun) {
         const s = Math.floor(this.runMods.length * CONFIG.contracts.seals); // Gate Contracts: Soul Seals

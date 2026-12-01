@@ -556,17 +556,17 @@ export const CONFIG = {
     // Evolution classes: these run on the behaviour blocks of combat/abilities.js (behaviors, in order).
     // unlockRank = the rank index from which the skill can drop.
     // Berserker (rageOnHit = Rage when at least one enemy is hit; momentumBonus = more damage per Momentum stack)
-    frenzyCleave: { for: ['berserker'], unlockRank: 3, mana: 18, cooldown: 6, aim: 'arc', range: 6, arcDeg: 150, power: 2.3, rageOnHit: 18, momentumBonus: 0.08, melee: true, color: 0xff4a3a, behaviors: ['arcHit', 'rageOnHit'] },
-    recklessCharge: { for: ['berserker'], unlockRank: 3, mana: 20, cooldown: 9, aim: 'point', range: 11, width: 2.4, radius: 3.5, power: 1.6, endPower: 1.2, rageOnHit: 12, eliteStun: 0.6, melee: true, color: 0xff4a3a, behaviors: ['dashStrike', 'rageOnHit'] },
+    frenzyCleave: { for: ['berserker'], unlockRank: 2, mana: 18, cooldown: 6, aim: 'arc', range: 6, arcDeg: 150, power: 2.3, rageOnHit: 18, momentumBonus: 0.08, melee: true, color: 0xff4a3a, behaviors: ['arcHit', 'rageOnHit'] },
+    recklessCharge: { for: ['berserker'], unlockRank: 2, mana: 20, cooldown: 9, aim: 'point', range: 11, width: 2.4, radius: 3.5, power: 1.6, endPower: 1.2, rageOnHit: 12, eliteStun: 0.6, melee: true, color: 0xff4a3a, behaviors: ['dashStrike', 'rageOnHit'] },
     // Stormcaller (lightning = Storm Overload makes it jump; jumps / jumpRange = its own jumps)
-    thunderLance: { for: ['stormcaller'], unlockRank: 3, mana: 16, cooldown: 5, aim: 'line', range: 16, width: 1.2, power: 2.8, jumps: 0, jumpRange: 6, lightning: true, color: 0xfff07a, behaviors: ['lineHit', 'chainHit'] },
-    stormfield: { for: ['stormcaller'], unlockRank: 3, mana: 26, cooldown: 12, aim: 'point', range: 12, radius: 4.5, power: 0.55, ticks: 8, interval: 0.5, stun: 0.25, single: true, color: 0xfff07a, behaviors: ['areaTicks'] },
+    thunderLance: { for: ['stormcaller'], unlockRank: 2, mana: 16, cooldown: 5, aim: 'line', range: 16, width: 1.2, power: 2.8, jumps: 0, jumpRange: 6, lightning: true, color: 0xfff07a, behaviors: ['lineHit', 'chainHit'] },
+    stormfield: { for: ['stormcaller'], unlockRank: 2, mana: 26, cooldown: 12, aim: 'point', range: 12, radius: 4.5, power: 0.55, ticks: 8, interval: 0.5, stun: 0.25, single: true, color: 0xfff07a, behaviors: ['areaTicks'] },
     // Beastmaster (companionDamage = more damage of the companion on marked enemies; bondCost = Bond spent, more effect at full Bond)
-    preyMark: { for: ['beastmaster'], unlockRank: 3, mana: 16, cooldown: 10, aim: 'point', range: 13, radius: 3, duration: 8, companionDamage: 0.4, color: 0xff8a3a, behaviors: ['mark', 'companionBuff'] },
-    packAssault: { for: ['beastmaster'], unlockRank: 3, mana: 20, cooldown: 14, aim: 'self', radius: 10, armyDamage: 0.5, healArmy: 0.5, duration: 6, bondCost: 30, fullBond: 1.8, color: 0xff8a3a, behaviors: ['companionCommand'] },
+    preyMark: { for: ['beastmaster'], unlockRank: 2, mana: 16, cooldown: 10, aim: 'point', range: 13, radius: 3, duration: 8, companionDamage: 0.4, color: 0xff8a3a, behaviors: ['mark', 'companionBuff'] },
+    packAssault: { for: ['beastmaster'], unlockRank: 2, mana: 20, cooldown: 14, aim: 'self', radius: 10, armyDamage: 0.5, healArmy: 0.5, duration: 6, bondCost: 30, fullBond: 1.8, color: 0xff8a3a, behaviors: ['companionCommand'] },
     // Sentinel (aegisShield = the shield and guard make Aegis; healPerHit / healCap = healing per enemy hit; aegisCost = Aegis it can spend)
-    aegisOath: { for: ['sentinel'], unlockRank: 3, mana: 20, cooldown: 14, aim: 'self', radius: 3, shield: 0.3, guard: 0.25, duration: 6, aegisShield: true, highAegis: 0.25, color: 0xffd86a, behaviors: ['shield', 'guard'] },
-    radiantSweep: { for: ['sentinel'], unlockRank: 3, mana: 18, cooldown: 6, aim: 'arc', range: 6, arcDeg: 160, power: 2, healPerHit: 0.015, healCap: 0.08, aegisCost: 25, aegisGuard: 0.2, melee: true, color: 0xffd86a, behaviors: ['arcHit', 'healOnHit'] },
+    aegisOath: { for: ['sentinel'], unlockRank: 2, mana: 20, cooldown: 14, aim: 'self', radius: 3, shield: 0.3, guard: 0.25, duration: 6, aegisShield: true, highAegis: 0.25, color: 0xffd86a, behaviors: ['shield', 'guard'] },
+    radiantSweep: { for: ['sentinel'], unlockRank: 2, mana: 18, cooldown: 6, aim: 'arc', range: 6, arcDeg: 160, power: 2, healPerHit: 0.015, healCap: 0.08, aegisCost: 25, aegisGuard: 0.2, melee: true, color: 0xffd86a, behaviors: ['arcHit', 'healOnHit'] },
   },
 
   // The ultimate charges with every enemy hit. While an ultimate with a
@@ -589,10 +589,10 @@ export const CONFIG = {
     arrowStorm: { for: ['ranger'], aim: 'point', range: 12, radius: 7, power: 1.1, ticks: 14, interval: 0.4 },
     primalFury: { for: ['ranger'], aim: 'self', radius: 12, armyDamage: 1, damage: 0.3, duration: 12 }, // you and your companion
     // Evolution classes (combat/abilities.js)
-    bloodstorm: { for: ['berserker'], unlockRank: 3, aim: 'self', radius: 7, power: 1.8, ticks: 6, interval: 0.3, rageBonus: 0.5, melee: true, color: 0xff3040, behaviors: ['whirl'] }, // up to +50 % at full Rage
-    tempestAscension: { for: ['stormcaller'], unlockRank: 3, aim: 'point', range: 12, radius: 8, power: 3, ticks: 4, interval: 0.6, stun: 0.5, jumps: 3, jumpRange: 7, lightning: true, color: 0xfff07a, behaviors: ['areaTicks', 'chainHit'] },
-    primalApex: { for: ['beastmaster'], unlockRank: 3, aim: 'self', radius: 10, armyDamage: 1, armyGuard: 0.5, damage: 0.15, duration: 12, color: 0xff8a3a, behaviors: ['companionApex', 'damageBuff'] }, // armyGuard = less damage taken by the companion
-    lastBastion: { for: ['sentinel'], unlockRank: 3, aim: 'self', radius: 8, power: 3, stun: 1.5, shield: 0.6, guard: 0.45, duration: 8, aegisShield: true, aegisCost: 50, color: 0xffd86a, behaviors: ['selfNova', 'shield', 'guard'] }, // spent Aegis makes the shield up to 50 % bigger
+    bloodstorm: { for: ['berserker'], unlockRank: 2, aim: 'self', radius: 7, power: 1.8, ticks: 6, interval: 0.3, rageBonus: 0.5, melee: true, color: 0xff3040, behaviors: ['whirl'] }, // up to +50 % at full Rage
+    tempestAscension: { for: ['stormcaller'], unlockRank: 2, aim: 'point', range: 12, radius: 8, power: 3, ticks: 4, interval: 0.6, stun: 0.5, jumps: 3, jumpRange: 7, lightning: true, color: 0xfff07a, behaviors: ['areaTicks', 'chainHit'] },
+    primalApex: { for: ['beastmaster'], unlockRank: 2, aim: 'self', radius: 10, armyDamage: 1, armyGuard: 0.5, damage: 0.15, duration: 12, color: 0xff8a3a, behaviors: ['companionApex', 'damageBuff'] }, // armyGuard = less damage taken by the companion
+    lastBastion: { for: ['sentinel'], unlockRank: 2, aim: 'self', radius: 8, power: 3, stun: 1.5, shield: 0.6, guard: 0.45, duration: 8, aegisShield: true, aegisCost: 50, color: 0xffd86a, behaviors: ['selfNova', 'shield', 'guard'] }, // spent Aegis makes the shield up to 50 % bigger
   },
 
   // behavior: melee (bites up close), ranged (keeps distance and shoots),
@@ -818,7 +818,7 @@ export const CONFIG = {
   // army = the class has the shadow army (Arise, the Army tab); ready = it can be chosen (the
   // others are shown as coming soon); cores = the Path cores its classes get.
   classes: {
-    choiceRank: 1,
+    choiceRank: 0,
     // The first choice (rank D) is one of four groups; the group brings its first class and mostly the weapons of
     // its kind. At rank specRank the class can turn into its sibling (spec). Later: by the way you play (core/style.js).
     groups: {
@@ -827,7 +827,7 @@ export const CONFIG = {
       mage: { class: 'mage' },
       necromancer: { class: 'necromancer' },
     },
-    specRank: 2,
+    specRank: 1,
     // The second choice (rank C): the classes that can be offered to a class. The first ones of the list are the
     // plain classes (always offered), the other ones (hybrid: true) only when the way you play fits them (fit >= min).
     // base = the class whose mechanic it uses (Rage, Arcane Charges, Faith, Combo Points, the companion, the army);
@@ -879,28 +879,28 @@ export const CONFIG = {
       // in weapons, army, companion, spellForge, cores and bonus. parents = the classes it grows from (their skills
       // stay usable); base = the class whose mechanic infrastructure it uses; mechanic = its own mechanic on top;
       // rank = the rank index it can be reached at; needs = the affinities it asks for (core/affinities.js).
-      berserker: { evolution: true, family: 'vanguard', parents: ['warrior'], base: 'warrior', mechanic: 'berserkerMomentum', group: 'fighter', role: 'melee', ready: true, rank: 3, needs: { might: 50, resilience: 25 },
+      berserker: { evolution: true, family: 'vanguard', parents: ['warrior'], base: 'warrior', mechanic: 'berserkerMomentum', group: 'fighter', role: 'melee', ready: true, rank: 2, needs: { might: 50, resilience: 25 },
         startSkills: ['frenzyCleave'], startUltimate: 'bloodstorm',
         components: { weapon: 'melee', passive: ['berserkerFury'], skillPackage: 'berserker', ultimate: 'bloodstorm', capabilities: [], pathAccess: ['blade', 'tank', 'slayer', 'delver', 'blood', 'flow', 'fortune', 'void'] } },
-      stormcaller: { evolution: true, family: 'arcanist', parents: ['mage'], base: 'mage', mechanic: 'stormOverload', group: 'mage', role: 'ranged', ready: true, rank: 3, needs: { arcana: 50, control: 25 },
+      stormcaller: { evolution: true, family: 'arcanist', parents: ['mage'], base: 'mage', mechanic: 'stormOverload', group: 'mage', role: 'ranged', ready: true, rank: 2, needs: { arcana: 50, control: 25 },
         startSkills: ['thunderLance'], startUltimate: 'tempestAscension',
         components: { weapon: 'magic', passive: ['stormAttunement'], skillPackage: 'stormcaller', ultimate: 'tempestAscension', capabilities: ['spellForgeAccess'], pathAccess: ['mage', 'slayer', 'delver', 'tank', 'elemental', 'flow', 'fortune', 'void'] } },
-      beastmaster: { evolution: true, family: 'warden', parents: ['ranger'], base: 'ranger', mechanic: 'companionBond', group: 'ranged', role: 'ranged', ready: true, rank: 3, needs: { dominion: 40, instinct: 35 },
+      beastmaster: { evolution: true, family: 'warden', parents: ['ranger'], base: 'ranger', mechanic: 'companionBond', group: 'ranged', role: 'ranged', ready: true, rank: 2, needs: { dominion: 40, instinct: 35 },
         startSkills: ['preyMark'], startUltimate: 'primalApex',
         components: { weapon: 'ranged', passive: ['packInstinct'], skillPackage: 'beastmaster', ultimate: 'primalApex', capabilities: ['companionAccess'], pathAccess: ['slayer', 'delver', 'blade', 'tank', 'predator', 'flow', 'fortune', 'void'] } },
-      sentinel: { evolution: true, family: 'vanguard', families: ['vanguard', 'warden'], parents: ['cleric', 'paladin'], base: 'cleric', mechanic: 'aegis', group: 'fighter', role: 'support', ready: true, rank: 3, needs: { resilience: 45, might: 20 },
+      sentinel: { evolution: true, family: 'vanguard', families: ['vanguard', 'warden'], parents: ['cleric', 'paladin'], base: 'cleric', mechanic: 'aegis', group: 'fighter', role: 'support', ready: true, rank: 2, needs: { resilience: 45, might: 20 },
         startSkills: ['aegisOath'], startUltimate: 'lastBastion',
         components: { weapon: 'melee', passive: ['bulwarkFaith'], skillPackage: 'sentinel', ultimate: 'lastBastion', capabilities: [], pathAccess: ['tank', 'mage', 'delver', 'slayer', 'sanctum', 'blood', 'fortune', 'void'] } },
       // prepared evolution targets: not playable yet (ready: false), never offered and their skills never drop
-      assassin: { evolution: true, family: 'predator', parents: ['rogue'], base: 'rogue', group: 'fighter', role: 'melee', ready: false, rank: 4, needs: { precision: 55, agility: 35 }, components: { weapon: 'melee', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['blade', 'slayer', 'delver'] } },
-      phantomDuelist: { evolution: true, family: 'predator', parents: ['rogue', 'spellblade'], base: 'rogue', group: 'fighter', role: 'melee', ready: false, rank: 4, needs: { agility: 55, might: 30 }, components: { weapon: 'melee', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['blade', 'slayer', 'mage'] } },
-      elementalist: { evolution: true, family: 'arcanist', parents: ['mage', 'stormcaller'], base: 'mage', group: 'mage', role: 'ranged', ready: false, rank: 4, needs: { arcana: 65, control: 30 }, components: { weapon: 'magic', passive: [], skillPackage: '', ultimate: '', capabilities: ['spellForgeAccess'], pathAccess: ['mage', 'slayer', 'delver'] } },
-      huntmaster: { evolution: true, family: 'warden', parents: ['ranger', 'beastmaster'], base: 'ranger', group: 'ranged', role: 'ranged', ready: false, rank: 4, needs: { instinct: 50, control: 30 }, components: { weapon: 'ranged', passive: [], skillPackage: '', ultimate: '', capabilities: ['companionAccess'], pathAccess: ['slayer', 'delver', 'blade'] } },
-      riftwalker: { evolution: true, family: 'abyssal', parents: ['spellblade', 'arcaneArcher'], base: 'mage', group: 'mage', role: 'melee', ready: false, rank: 5, needs: { arcana: 50, agility: 45 }, components: { weapon: 'magic', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['mage', 'blade', 'delver'] } },
-      voidReaver: { evolution: true, family: 'abyssal', parents: ['deathKnight', 'spellblade'], base: 'warrior', group: 'fighter', role: 'melee', ready: false, rank: 5, needs: { might: 55, control: 35 }, components: { weapon: 'melee', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['blade', 'tank', 'slayer'] } },
-      gravityWeaver: { evolution: true, family: 'arcanist', families: ['arcanist', 'abyssal'], parents: ['mage', 'stormcaller'], base: 'mage', group: 'mage', role: 'ranged', ready: false, rank: 5, needs: { control: 60, arcana: 45 }, components: { weapon: 'magic', passive: [], skillPackage: '', ultimate: '', capabilities: ['spellForgeAccess'], pathAccess: ['mage', 'tank', 'delver'] } },
+      assassin: { evolution: true, family: 'predator', parents: ['rogue'], base: 'rogue', group: 'fighter', role: 'melee', ready: false, rank: 3, needs: { precision: 55, agility: 35 }, components: { weapon: 'melee', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['blade', 'slayer', 'delver'] } },
+      phantomDuelist: { evolution: true, family: 'predator', parents: ['rogue', 'spellblade'], base: 'rogue', group: 'fighter', role: 'melee', ready: false, rank: 3, needs: { agility: 55, might: 30 }, components: { weapon: 'melee', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['blade', 'slayer', 'mage'] } },
+      elementalist: { evolution: true, family: 'arcanist', parents: ['mage', 'stormcaller'], base: 'mage', group: 'mage', role: 'ranged', ready: false, rank: 3, needs: { arcana: 65, control: 30 }, components: { weapon: 'magic', passive: [], skillPackage: '', ultimate: '', capabilities: ['spellForgeAccess'], pathAccess: ['mage', 'slayer', 'delver'] } },
+      huntmaster: { evolution: true, family: 'warden', parents: ['ranger', 'beastmaster'], base: 'ranger', group: 'ranged', role: 'ranged', ready: false, rank: 3, needs: { instinct: 50, control: 30 }, components: { weapon: 'ranged', passive: [], skillPackage: '', ultimate: '', capabilities: ['companionAccess'], pathAccess: ['slayer', 'delver', 'blade'] } },
+      riftwalker: { evolution: true, family: 'abyssal', parents: ['spellblade', 'arcaneArcher'], base: 'mage', group: 'mage', role: 'melee', ready: false, rank: 4, needs: { arcana: 50, agility: 45 }, components: { weapon: 'magic', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['mage', 'blade', 'delver'] } },
+      voidReaver: { evolution: true, family: 'abyssal', parents: ['deathKnight', 'spellblade'], base: 'warrior', group: 'fighter', role: 'melee', ready: false, rank: 4, needs: { might: 55, control: 35 }, components: { weapon: 'melee', passive: [], skillPackage: '', ultimate: '', capabilities: [], pathAccess: ['blade', 'tank', 'slayer'] } },
+      gravityWeaver: { evolution: true, family: 'arcanist', families: ['arcanist', 'abyssal'], parents: ['mage', 'stormcaller'], base: 'mage', group: 'mage', role: 'ranged', ready: false, rank: 4, needs: { control: 60, arcana: 45 }, components: { weapon: 'magic', passive: [], skillPackage: '', ultimate: '', capabilities: ['spellForgeAccess'], pathAccess: ['mage', 'tank', 'delver'] } },
     },
-    evolveRank: 3, // rank index (B) from which class evolutions are offered
+    evolveRank: 2, // grade index (D) from which class evolutions are offered
   },
 
   // Paths (the class tree of the Necromancer): at every rank from D to M the

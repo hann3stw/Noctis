@@ -141,8 +141,8 @@ test('skill inheritance', () => {
 });
 
 test('evolution skills drop only from their rank', () => {
-  assert.ok(!skillOpenAt('frenzyCleave', 2));
-  assert.ok(skillOpenAt('frenzyCleave', 3));
+  assert.ok(!skillOpenAt('frenzyCleave', 1));
+  assert.ok(skillOpenAt('frenzyCleave', 2)); // grade D, like the class itself
   assert.ok(skillOpenAt('cleave', 0)); // older skills: no unlock rank
 });
 
@@ -217,10 +217,10 @@ test('Specialization keeps continuation and marks kinds', () => {
 test('Class Evolution: each new class only with its parent, its rank and its needs', () => {
   const cases = [['warrior', 'berserker', { might: 60, resilience: 30 }], ['mage', 'stormcaller', { arcana: 60, control: 30 }], ['ranger', 'beastmaster', { dominion: 45, instinct: 40 }], ['cleric', 'sentinel', { resilience: 50, might: 25 }], ['paladin', 'sentinel', { resilience: 50, might: 25 }]];
   for (const [from, to, aff] of cases) {
-    assert.ok(evolutionOffers(from, 3, strong(aff)).some((o) => o.id === to), from + ' -> ' + to);
-    assert.ok(!evolutionOffers(from, 2, strong(aff)).some((o) => o.id === to), 'rank C is too early: ' + to);
-    assert.ok(!evolutionOffers(from, 3, strong({})).some((o) => o.id === to), 'needs not met: ' + to);
-    assert.equal(evolutionOffers(from, 3, strong(aff))[0].kind, 'continuation');
+    assert.ok(evolutionOffers(from, 2, strong(aff)).some((o) => o.id === to), from + ' -> ' + to);
+    assert.ok(!evolutionOffers(from, 1, strong(aff)).some((o) => o.id === to), 'grade E is too early: ' + to);
+    assert.ok(!evolutionOffers(from, 2, strong({})).some((o) => o.id === to), 'needs not met: ' + to);
+    assert.equal(evolutionOffers(from, 2, strong(aff))[0].kind, 'continuation');
   }
   // wrong parent: nothing
   assert.ok(!evolutionOffers('rogue', 5, strong({ might: 99, resilience: 99 })).some((o) => o.id === 'berserker'));
@@ -238,7 +238,7 @@ test('meets: missing needs are named', () => {
 
 test('the Awakening state: saved offers, history from older worlds, no change by itself', () => {
   const s = new AwakeningState(null, 'warrior', 3);
-  assert.deepEqual(s.history, [{ id: 'warrior', rank: 1, kind: 'first' }]);
+  assert.deepEqual(s.history, [{ id: 'warrior', rank: 0, kind: 'first' }]);
   s.pending = { rank: 3, ids: ['warrior', 'berserker'] };
   const back = new AwakeningState(JSON.parse(JSON.stringify(s.serialize())), 'warrior', 3);
   assert.deepEqual(back.pending, { rank: 3, ids: ['warrior', 'berserker'] });
@@ -288,15 +288,15 @@ test('every rune of a new skill changes something it really has (not only its ma
 test('loot: the second class skill can drop even with a full skill cap', async () => {
   const { rollLoot, setLootClass } = await import('../src/core/items.js');
   setLootClass('berserker');
-  // a Berserker at grade C (rank index 3, where its skills drop) that already knows many skills
-  const RL = (await import('../src/config.js')).CONFIG.levels.rankLevels, inC = RL[3] + 10;
+  // a Berserker at grade D (rank index 2, where its skills drop) that already knows many skills
+  const RL = (await import('../src/config.js')).CONFIG.levels.rankLevels, inC = RL[2] + 10;
   const known = ['cleave', 'shieldBash', 'groundSlam', 'shieldRush', 'challengingRoar', 'ironWill', 'shadowWave', 'nightLance', 'daggerRain', 'bladeDance', 'frenzyCleave', 'bloodstorm'];
   let found = 0;
   for (let k = 0; k < 4000; k++) { const it = rollLoot(inC, 0, known); if (it.kind === 'skill') { assert.equal(it.type, 'recklessCharge'); found++; } }
   assert.ok(found > 0);
   // and never before that grade
   setLootClass('berserker');
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(RL[3] - 1, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
+  for (let k = 0; k < 4000; k++) { const it = rollLoot(RL[2] - 1, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
   // a Warrior never gets Berserker skills
   setLootClass('warrior');
   for (let k = 0; k < 4000; k++) { const it = rollLoot(inC, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }

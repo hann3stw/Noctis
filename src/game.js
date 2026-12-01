@@ -16,6 +16,8 @@ import { Coop } from './net/coop.js';
 import { setMood, duckMusic, sting } from './core/music.js';
 import { CONFIG } from './config.js';
 import { rankOf, rankProgress, tierLevels, enemyPower, migrateSave, gradeName } from './core/levels.js';
+import { EvolutionState, QUEST_RANK } from './core/evolution.js';
+import { EvolutionPanel } from './ui/evolutionPanel.js';
 import { input, resetInput, clearEvents } from './input/input.js';
 import { initTouch } from './input/touch.js';
 import { FollowCamera } from './render/camera.js';
@@ -131,6 +133,7 @@ export class Game {
     this.aff = new Affinities(save && save.affinities);
     this.awakening = new AwakeningState(save && save.awakening, this.mainClass, this.rankIndex);
     this.progression = new ClassProgression(save && save.classProgression); // rank A to M (core/classProgression.js)
+    this.evo = new EvolutionState(save && save.evolution); // the evolutions: titles, spirits, class version (core/evolution.js)
     this.xpBoostT = save ? Math.max(0, save.xpBoostT || 0) : 0; // seconds of Double XP left
     this.gateTiers = save && Array.isArray(save.gateTiers) ? save.gateTiers.map((n) => n | 0) : []; // deadly gate tier per zone
     this.appearance = { ...CONFIG.defaultAppearance, ...(save ? save.appearance : opts.appearance) };
@@ -186,6 +189,7 @@ export class Game {
     setLootClass(this.mainClass);
     document.documentElement.dataset.cls = this.mainClass || ''; // the class colour of the interface (styles/theme4.css)
     this.classPanel = new ClassPanel(uiRoot, this);
+    this.evoPanel = new EvolutionPanel(uiRoot, this);
     this.coopPanel = new CoopPanel(uiRoot, this);
     this.aim = new AimIndicator(this.scene);
 
@@ -328,6 +332,7 @@ export class Game {
       affinities: this.aff.serialize(),
       awakening: this.awakening.serialize(),
       classProgression: this.progression.serialize(),
+      evolution: this.evo.serialize(),
       companion: this.ranger.serialize(), // the companion: its own data, never part of the army
       barracks: this.barracks.serialize(),
       duel: this.duel.serialize(),
@@ -605,10 +610,38 @@ export class Game {
     return r + 1 < L.rankLevels.length ? L.rankLevels[r + 1] - 1 : L.maxLevel;
   }
 
-  // the rank trial waits in the camp
+  // the rank trial waits in the camp (from the peak of D on only after the evolution quest)
   trialDue() {
-    const P = this.player;
-    return this.rankIndex + 1 < RANKS.length && this.trialRank <= this.rankIndex && P.level >= this.levelCap();
+    return this.atPeak() && !this.questDue();
+  }
+
+  // at the last level of the grade, the next grade not reached yet
+  atPeak() {
+    return this.rankIndex + 1 < RANKS.length && this.trialRank <= this.rankIndex && this.player.level >= this.levelCap();
+  }
+
+  // the evolution quest ("Affirm your Path") still waits: clear a Hard or harder gate of your own grade at its peak
+  questDue() {
+    return this.rankIndex >= QUEST_RANK && this.evo.quest <= this.rankIndex;
+  }
+
+  // a gate was won (world/gates.js): at the peak, a Hard one of one's own grade fulfils the evolution quest
+  onGateWon(gate) {
+    if (!gate || gate.abyss || gate.trial || gate.diff < 1 || gate.zone !== this.rankIndex) return;
+    if (!this.atPeak() || !this.questDue()) return;
+    this.evo.quest = this.rankIndex + 1;
+    this.hud.banner(t('evo.questDone'), t('evo.questDoneSub'));
+    this.announceTrial();
+  }
+
+  // what a perfect evolution asks for at the peak of the grade (core/evolution.js)
+  perfectChecks() {
+    const r = this.rankIndex, ops = this.world.safes.filter((s) => s.zone === r);
+    return [
+      { id: 'steps', ok: !this.progressionPending() },
+      { id: 'path', ok: !this.path.due() },
+      { id: 'outposts', ok: ops.every((s) => s.captured), n: ops.filter((s) => s.captured).length, of: ops.length },
+    ];
   }
 
   announceTrial() {
@@ -647,14 +680,24 @@ export class Game {
     if (r <= this.rankIndex) return;
     let pts = 0;
     for (let k = this.rankIndex + 1; k <= r; k++) pts += G.rankPoints[k] || 0;
+    // the Evolution: perfect when everything of the grade was done before the trial (checked before the grade changes)
+    const checks = r === this.rankIndex + 1 ? this.perfectChecks() : [{ id: 'skipped', ok: false }];
+    const perfect = checks.every((c) => c.ok);
     this.rankIndex = r;
     P.points += pts;
-    this.hud.banner(t('toast.rankUp', { rank: gradeName(r) }), t('toast.rankUpSub', { n: pts }));
+    // a version of the class when this grade brings no new class to choose
+    const variant = !!this.mainClass && !this.awakeningPending();
+    if (this.evo.evolve(r, perfect, variant, checks.filter((c) => !c.ok).map((c) => c.id))) {
+      this.evoShow = r; // the Evolution window (opens outside the arenas)
+      P.recalc();
+      track('evolution', { rank: RANKS[r], perfect: perfect ? 1 : 0 });
+    }
+    this.hud.banner(t(perfect ? 'evo.titlePerfect' : 'evo.title', { rank: RANKS[r] }), t('toast.rankUpSub', { n: pts }));
     track('rank_up', { rank: RANKS[r], pt: Math.round(this.playTime) });
     this.effects.ring(P.x, P.z, 0.5, 8, 0xffd24a, 0.8);
     // a new pick of the Path: the window opens (in the arena of the trial it waits for the Leave button), unless
     // an Awakening choice comes with this rank: then that is the one choice, and the Path pick is taken after it
-    if (this.awakeningPending()) this.path.announced = true;
+    if (this.awakeningPending() || this.evoShow) this.path.announced = true; // after the Evolution window
     else if (this.path.due() && this.gates.active < 0) { this.path.announced = true; this.menu.open('path'); }
     else this.path.check();
     this.save();
@@ -782,6 +825,9 @@ export class Game {
     else if (this.gates.active >= 0) pf.timeGate += dt;
     else if (this.player.inCamp) pf.timeCamp += dt;
     if (this.player.sprint) pf.sprintTime += dt;
+    // the Evolution window comes first (its title, the spirit, the version of the class), the class choices after it
+    if ((this.evoShow || this.evo.pending) && !this.evoPanel.isOpen && !this.classPanel.isOpen && !this.menu.isOpen && this.gates.active < 0 && !P.dead && this.playTime > 1) this.evoPanel.open();
+    if (!this.evoPanel.isOpen) {
     if (this.classDue() && !this.classPanel.isOpen && !this.menu.isOpen && this.gates.active < 0 && !P.dead && this.playTime > 3) this.classPanel.open(); // the choice of the main class
     // the Specialization opens when there is a real choice (open offers from the affinities); while there is none it
     // waits (the affinities grow), and from the evolution rank on it is closed: the class stays and evolves
@@ -791,7 +837,7 @@ export class Game {
       this.evoT = 5; // the evolution offer is looked at every few seconds (the affinities change slowly)
       this.refreshProgression();
       if (this.evolveDue()) this.classPanel.open('evolve');
-
+    }
     }
     this.aff.tick(dt); // only active play counts for the affinities
     if (!this.path.announced && this.path.due() && this.playTime > 3) this.path.check(); // a pick waits (older worlds, or after a gate)

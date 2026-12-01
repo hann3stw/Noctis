@@ -41,10 +41,10 @@ test('each step opens exactly at its rank, never one rank early', () => {
       assert.notEqual(at.status, 'rank', tree + ' ' + s.key + ' not open at its rank');
     }
   }
-  // the last level of grade B: no step; the first level of grade A: the first one
+  // the last level of grade D: no step; the first level of grade C: the first one (a grade after the evolution)
   const RL = CONFIG.levels.rankLevels;
-  assert.ok(stepsOf('berserker', rankOf(RL[4] - 1), full, null).every((x) => x.status === 'rank'));
-  assert.equal(stepsOf('berserker', rankOf(RL[4]), full, null)[0].status, 'pick');
+  assert.ok(stepsOf('berserker', rankOf(RL[3] - 1), full, null).every((x) => x.status === 'rank'));
+  assert.equal(stepsOf('berserker', rankOf(RL[3]), full, null)[0].status, 'pick');
 });
 
 test('a unique step needs its affinities and stays once open', () => {
@@ -61,9 +61,9 @@ test('a unique step needs its affinities and stays once open', () => {
 
 test('picks: only at their rank, only real options, for good, saved', () => {
   const p = new ClassProgression();
-  assert.equal(p.pick('berserker', 'A', 'wideCleave', 3), false); // rank B: too early
-  assert.equal(p.pick('berserker', 'A', 'nonsense', 4), false);
-  assert.equal(p.pick('berserker', 'A', 'wideCleave', 4), true);
+  assert.equal(p.pick('berserker', 'A', 'wideCleave', 2), false); // grade D: too early
+  assert.equal(p.pick('berserker', 'A', 'nonsense', 3), false);
+  assert.equal(p.pick('berserker', 'A', 'wideCleave', 3), true);
   assert.equal(p.pick('berserker', 'A', 'rendingCleave', 4), false); // already picked
   const back = new ClassProgression(JSON.parse(JSON.stringify(p.serialize())));
   assert.equal(back.picks.berserker.A, 'wideCleave');
@@ -105,7 +105,7 @@ test('guaranteed skills: each evolution class gets its second skill by a quest o
   for (const c of ['berserker', 'stormcaller', 'beastmaster', 'sentinel']) {
     const g = GUARANTEED[c];
     assert.ok(g && CONFIG.skills[g.skill].for.includes(c) && CONFIG.classes.list[c].startSkills.includes(g.quest.mastery), c);
-    assert.equal(g.rank, 4);
+    assert.equal(g.rank, 3);
   }
 });
 

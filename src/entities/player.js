@@ -234,9 +234,10 @@ export class Player {
   // the stats from race, class and spent points (see the constructor)
   calcStats() {
     const G = CONFIG.progression, lv = this.level, race = raceStatsAt(lv), unit = statUnit(lv);
-    const focus = classFocus(this.game && this.game.mainClass), cls = classStatsAt(lv);
+    const evo = this.game && this.game.evo, titles = evo ? evo.titlePoints() : 0; // the evolution titles: on all five
+    const focus = classFocus(this.game && this.game.mainClass), cls = classStatsAt(lv) * (evo ? evo.classMult() : 1);
     for (const k of STAT_KEYS) {
-      this.raw[k] = race + cls * (focus[k] || 0) + this.spent[k];
+      this.raw[k] = race + titles + cls * (focus[k] || 0) + this.spent[k];
       this.stats[k] = this.raw[k] / unit;
     }
   }
@@ -268,6 +269,7 @@ export class Player {
     if (this.game.hunts && this.game.path.has('huntBoard')) this.game.hunts.apply(b); // trophies of the Hunt Board
     const mc = CONFIG.classes.list[this.game.mainClass]; // what the main class gives
     if (mc && mc.bonus) for (const k in mc.bonus) b[k] = (b[k] || 0) + mc.bonus[k];
+    if (this.game.evo) this.game.evo.addBonus(b); // the spirits and the version of the class (core/evolution.js)
     // mastery points (after the last level)
     const M = CONFIG.mastery.perPoint, ms = this.mastery.s;
     // effects of unique items
@@ -473,6 +475,7 @@ export class Player {
     this.game.hud.toast(gained ? t('toast.levelUp', { level: this.level, points: gained }) : t('toast.levelUpNoPts', { level: this.level }));
     this.game.checkRank();
     if (this.game.trialDue()) this.game.announceTrial();
+    else if (this.game.atPeak() && this.game.questDue()) this.game.hud.banner(t('evo.questTitle'), t('evo.quest')); // first the evolution quest
   }
 
   spendPoint(stat) {

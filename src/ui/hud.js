@@ -759,15 +759,19 @@ export class Hud {
     }
     // progress through the rank, up to its trial (or to the Abyss in the last one)
     const RL = CONFIG.levels.rankLevels, ri = game.rankIndex, cap = game.levelCap();
-    const due = game.trialDue();
+    const due = game.trialDue(), quest = !due && game.atPeak() && game.questDue();
     const rp = maxed ? 1 : Math.min(1, (P.level - RL[ri] + Math.min(1, P.xp / P.xpNeed())) / Math.max(1, cap - RL[ri] + 1));
-    const rkSig = Math.floor(rp * 200) + ':' + due + ':' + ri + ':' + maxed;
+    // at the peak: how much of a perfect evolution is done (core/evolution.js)
+    let perf = '';
+    if (due && (this.perfT = (this.perfT || 0) - dt) <= 0) { this.perfT = 1; const c = game.perfectChecks(); this.vPerf = t('evo.perfect', { n: c.filter((x) => x.ok).length, of: c.length }); }
+    if (due) perf = this.vPerf || '';
+    const rkSig = Math.floor(rp * 200) + ':' + due + ':' + quest + ':' + perf + ':' + ri + ':' + maxed;
     if (rkSig !== this.vRk) {
       this.vRk = rkSig;
       this.rkFill.style.transform = 'scaleX(' + rp + ')';
       this.rkBox.classList.toggle('due', due);
       this.rkBox.style.display = maxed ? 'none' : '';
-      this.rkText.textContent = due ? t('hud.trialReady')
+      this.rkText.textContent = quest ? t('evo.quest') : due ? t('hud.trialReady') + (perf ? ' · ' + perf : '')
         : ri + 1 < RANKS.length ? t('hud.nextRank', { rank: RANKS[ri + 1], level: cap + 1 }) : t('hud.toAbyss', { level: CONFIG.levels.maxLevel });
     }
     // the badge on the menu: how many pages have something new (points, items, skills, class, quests ...)

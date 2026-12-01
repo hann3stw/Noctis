@@ -19,12 +19,12 @@
 import { CONFIG } from '../config.js';
 
 export const STEPS = [
-  { key: 'A', rank: 4 },
-  { key: 'S', rank: 5 },
-  { key: 'SS', rank: 6 },
-  { key: 'SSS', rank: 7 },
-  { key: 'L', rank: 8 },
-  { key: 'M', rank: 9 },
+  { key: 'A', rank: 3 },
+  { key: 'S', rank: 4 },
+  { key: 'SS', rank: 5 },
+  { key: 'SSS', rank: 6 },
+  { key: 'L', rank: 7 },
+  { key: 'M', rank: 8 },
 ];
 
 const o = (add, mul, bonus, extra) => ({ add: add || {}, mul: mul || {}, bonus: bonus || {}, ...(extra || {}) });
@@ -149,10 +149,10 @@ export const TREES = {
 // Guaranteed skills of the evolution classes: the second skill of the class by a class quest (mastery level of the
 // first skill) or at the latest at `rank`; loot can bring it earlier.
 export const GUARANTEED = {
-  berserker: { skill: 'recklessCharge', quest: { mastery: 'frenzyCleave', level: 2 }, rank: 4 },
-  stormcaller: { skill: 'stormfield', quest: { mastery: 'thunderLance', level: 2 }, rank: 4 },
-  beastmaster: { skill: 'packAssault', quest: { mastery: 'preyMark', level: 2 }, rank: 4 },
-  sentinel: { skill: 'radiantSweep', quest: { mastery: 'aegisOath', level: 2 }, rank: 4 },
+  berserker: { skill: 'recklessCharge', quest: { mastery: 'frenzyCleave', level: 2 }, rank: 3 },
+  stormcaller: { skill: 'stormfield', quest: { mastery: 'thunderLance', level: 2 }, rank: 3 },
+  beastmaster: { skill: 'packAssault', quest: { mastery: 'preyMark', level: 2 }, rank: 3 },
+  sentinel: { skill: 'radiantSweep', quest: { mastery: 'aegisOath', level: 2 }, rank: 3 },
 };
 
 // a readable name from an id: wideCleave -> Wide Cleave

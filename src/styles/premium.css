@@ -1857,6 +1857,7 @@ button,
 
 /* the Abyss / modifier panel */
 #abyss-panel,
+#evo-panel,
 #class-panel {
   position: absolute;
   inset: 0;
@@ -1869,10 +1870,12 @@ button,
   font-size: calc(var(--u) * 3);
 }
 #abyss-panel.on,
+#evo-panel.on,
 #class-panel.on {
   display: flex;
 }
 #abyss-panel.on.enter,
+#evo-panel.on.enter,
 #class-panel.on.enter {
   animation: fade-in 0.2s ease-out;
 }
@@ -4374,3 +4377,15 @@ input.shake {
 .pa-pill.sp-pact { border-color: #ff8a8a; color: #ffc0c0; }
 .pa-pill.sp-class { border-color: #b27cff; color: #e2d0ff; }
 .pa-pill.sp-syn { border-color: #5cf08a; color: #c0ffd4; }
+
+/* ---- the Evolution window (ui/evolutionPanel.js) ---- */
+#evo-panel { background: radial-gradient(ellipse at 50% 35%, rgba(255, 200, 80, 0.28), rgba(6, 3, 10, 0.93)); }
+#evo-panel .ab-box { align-items: stretch; }
+#evo-panel .tr-scroll { overflow-y: auto; min-height: 0; touch-action: pan-y; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.evo-title { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.4); padding: calc(var(--u) * 1.6); border-radius: calc(var(--u) * 1.6); background: rgba(255, 210, 74, 0.08); border: 1px solid rgba(255, 210, 74, 0.35); text-align: center; }
+.evo-title b { font-family: Cinzel, serif; color: #ffe08a; font-size: calc(var(--u) * 3.4); }
+.evo-title.perfect b { color: #fff2b8; text-shadow: 0 0 calc(var(--u) * 2) rgba(255, 220, 120, 0.8); }
+.evo-title span { color: #fff; }
+.evo-title small { color: #c9bde6; }
+#evo-panel h4 { margin: calc(var(--u) * 0.6) 0 0; color: #ffd24a; }
+#evo-panel .cls-grid { flex: none; overflow: visible; }
