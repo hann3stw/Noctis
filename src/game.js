@@ -15,7 +15,7 @@ import { usageTick } from './core/usage.js';
 import { Coop } from './net/coop.js';
 import { setMood, duckMusic, sting } from './core/music.js';
 import { CONFIG } from './config.js';
-import { rankOf, rankProgress, tierLevels, enemyPower, migrateSave } from './core/levels.js';
+import { rankOf, rankProgress, tierLevels, enemyPower, migrateSave, gradeName } from './core/levels.js';
 import { input, resetInput, clearEvents } from './input/input.js';
 import { initTouch } from './input/touch.js';
 import { FollowCamera } from './render/camera.js';
@@ -118,7 +118,7 @@ export class Game {
     this.kills = 0;
     this.zoneId = 'meadow';
     this.zoneRank = 'E';
-    this.rankIndex = save ? save.rankIndex || 0 : 0; // player rank: 0 = E ... 5 = S (from the level)
+    this.rankIndex = save ? save.rankIndex || 0 : 0; // the grade: 0 = F ... 6 = S, 7 ... 9 = divine circles (from the level)
     this.trialRank = save ? save.trialRank || 0 : 0; // highest rank whose trial was passed
     // the main class ('' = not chosen yet). Worlds from before the classes: a hunter from rank D on, or with
     // shadows, is a Necromancer; a younger one chooses at rank D
@@ -216,6 +216,13 @@ export class Game {
       this.player.z = 3;
       this.army.relocate(0, 3);
     }
+    if (save && save.gradesNote) setTimeout(() => this.hud && this.hud.toast(t('toast.gradesNote')), 2500); // once, after the grades of the books
+    // never on (or bound to) an island above one's grade (older worlds, after the grades of the books)
+    if (save && this.world.islandRankAt(this.player.x, this.player.z) > this.rankIndex) {
+      this.player.x = 0; this.player.z = 3; this.army.relocate(0, 3);
+    }
+    const rs = this.world.safes[this.respawnIndex];
+    if (!rs || this.world.islandRankAt(rs.x, rs.z) > this.rankIndex) this.respawnIndex = 0;
     this.waypoint = new Waypoint(this, save && !this.mapMoved ? save.mark : null);
     this.hunts = new Hunts(this, save && !this.mapMoved ? save.hunts : null);
     this.player.recalc(); // (the trophies of the Hunt Board)
@@ -289,7 +296,7 @@ export class Game {
   // ---- saving ---------------------------------------------------------------
   serialize() {
     return {
-      version: 5,
+      version: 6,
       name: this.name,
       seed: this.seed,
       created: this.created,
@@ -642,7 +649,7 @@ export class Game {
     for (let k = this.rankIndex + 1; k <= r; k++) pts += G.rankPoints[k] || 0;
     this.rankIndex = r;
     P.points += pts;
-    this.hud.banner(t('toast.rankUp', { rank: RANKS[r] }), t('toast.rankUpSub', { n: pts }));
+    this.hud.banner(t('toast.rankUp', { rank: gradeName(r) }), t('toast.rankUpSub', { n: pts }));
     track('rank_up', { rank: RANKS[r], pt: Math.round(this.playTime) });
     this.effects.ring(P.x, P.z, 0.5, 8, 0xffd24a, 0.8);
     // a new pick of the Path: the window opens (in the arena of the trial it waits for the Leave button), unless
@@ -926,6 +933,7 @@ export class Game {
   travel(si) {
     const P = this.player, s = this.world.safes[si];
     if (!s || P.dead || !P.inCamp) return;
+    if (this.world.islandRankAt(s.x, s.z) > this.rankIndex) { this.hud.toast(t('map.sealed', { rank: RANKS[this.world.islandRankAt(s.x, s.z)] })); return; }
     P.x = s.x;
     P.z = s.z + (s.zone < 0 ? 5 : 3);
     this.respawnIndex = si;

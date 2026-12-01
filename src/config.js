@@ -23,7 +23,7 @@ export const CONFIG = {
     //              wobble, blink (0..1), size, height of the layer, share (of the preset's count), glow
     zones: [
       {
-        id: 'meadow', rank: 'E',
+        id: 'meadow',
         packs: 277, champions: 20.8, chests: 90, // per million square units of the zone's land
         groundColors: [0x3c7a3a, 0x4a8c42, 0x58963c],
         decor: { grass: 34, flower: 9, bush: 3, rock: 1.6, tree: 2.2 },
@@ -33,7 +33,7 @@ export const CONFIG = {
         motes: { color: 0xd8ff70, vel: [0.15, 0.05, 0.1], wobble: 0.9, blink: 1, size: 0.17, height: 3, glow: 1.2 },
       },
       {
-        id: 'forest', rank: 'D',
+        id: 'forest',
         packs: 240, champions: 14.1, chests: 60, // per million square units of the zone's land
         groundColors: [0x2c5e2e, 0x356a32, 0x2a5428],
         decor: { grass: 16, fern: 9, mushroom: 2, bush: 3, rock: 1.2, tree: 3, pine: 6 },
@@ -43,7 +43,7 @@ export const CONFIG = {
         motes: { color: 0x9aff9a, vel: [0.1, 0.04, 0.12], wobble: 0.8, blink: 1, size: 0.2, height: 3.5, glow: 1.1 },
       },
       {
-        id: 'swamp', rank: 'C',
+        id: 'swamp',
         packs: 212, champions: 11.5, chests: 50, // per million square units of the zone's land
         groundColors: [0x3e4a2c, 0x46512e, 0x35402a, 0x4a4630],
         decor: { reed: 16, puddle: 3, deadTree: 2.5, glowShroom: 3, bush: 1.5, rock: 0.8 },
@@ -53,7 +53,7 @@ export const CONFIG = {
         motes: { color: 0x9adf70, vel: [0.12, 0.12, -0.06], wobble: 0.6, blink: 0.4, size: 0.18, height: 3 },
       },
       {
-        id: 'ruins', rank: 'B',
+        id: 'ruins',
         packs: 192, champions: 9.6, chests: 42, // per million square units of the zone's land
         groundColors: [0x8a7d62, 0x7c7058, 0x948468],
         decor: { dryGrass: 18, rubble: 5, pillar: 1.6, wall: 1.1, rock: 1.2, deadTree: 0.8 },
@@ -63,7 +63,7 @@ export const CONFIG = {
         motes: { color: 0xd8c0a0, vel: [0.6, 0.02, 0.25], wobble: 0.3, size: 0.13, height: 4, share: 0.8, glow: 0.7 },
       },
       {
-        id: 'ice', rank: 'A',
+        id: 'ice',
         packs: 176, champions: 8.6, chests: 38, // per million square units of the zone's land
         groundColors: [0xd8e4ee, 0xc4d6e6, 0xe6eef6],
         decor: { snowMound: 6, snowPine: 4, crystal: 2, iceRock: 1.6 },
@@ -73,7 +73,7 @@ export const CONFIG = {
         motes: { color: 0xffffff, vel: [0.35, -0.9, 0.15], wobble: 0.4, size: 0.16, height: 9, share: 1.3, glow: 0.85 },
       },
       {
-        id: 'volcano', rank: 'S',
+        id: 'volcano',
         packs: 166, champions: 7.9, chests: 34, // per million square units of the zone's land
         groundColors: [0x463634, 0x523c34, 0x3c302e, 0x5c4034],
         decor: { ash: 8, basalt: 2.2, lavaPool: 1.6, charredTree: 1.8, emberCrystal: 1.2 },
@@ -83,7 +83,7 @@ export const CONFIG = {
         motes: { color: 0xff7a30, vel: [0.15, 0.8, 0.1], wobble: 0.5, blink: 0.5, size: 0.17, height: 7, glow: 1.3 },
       },
       {
-        id: 'shardwaste', rank: 'SS',
+        id: 'shardwaste',
         packs: 148, champions: 7.1, chests: 30, // per million square units of the zone's land
         groundColors: [0x6a5a7c, 0x5e5070, 0x786888],
         decor: { crystalTuft: 10, shardCrystal: 2, rock: 1, rubble: 3 },
@@ -93,7 +93,7 @@ export const CONFIG = {
         motes: { color: 0xff9ae0, vel: [0.1, 0.15, 0.1], wobble: 0.5, blink: 1, size: 0.16, height: 4 },
       },
       {
-        id: 'stormspire', rank: 'SSS',
+        id: 'stormspire',
         packs: 135, champions: 6.5, chests: 27, // per million square units of the zone's land
         groundColors: [0x4a5464, 0x424c5a, 0x56606e],
         decor: { dryGrass: 8, stormRock: 1.5, pylon: 0.7, rubble: 2.5, deadTree: 0.8 },
@@ -103,7 +103,7 @@ export const CONFIG = {
         motes: { color: 0x9ad8ff, vel: [0.9, 0.05, 0.4], wobble: 0.3, blink: 0.8, size: 0.14, height: 5 },
       },
       {
-        id: 'bonefield', rank: 'L',
+        id: 'bonefield',
         packs: 125, champions: 6.0, chests: 24, // per million square units of the zone's land
         groundColors: [0x5a5e4e, 0x52564a, 0x64685a],
         decor: { boneShard: 6, ribs: 0.6, skull: 0.5, deadTree: 1.4, ash: 5 },
@@ -113,7 +113,7 @@ export const CONFIG = {
         motes: { color: 0xc8c8b0, vel: [0.3, 0.05, 0.2], wobble: 0.4, size: 0.13, height: 4, share: 0.8, glow: 0.6 },
       },
       {
-        id: 'voidthrone', rank: 'M',
+        id: 'voidthrone',
         packs: 116, champions: 5.6, chests: 22, // per million square units of the zone's land
         groundColors: [0x3a3048, 0x42364e, 0x342a40],
         decor: { ash: 6, voidCrystal: 2, voidSpire: 1, basalt: 0.8 },
@@ -205,13 +205,19 @@ export const CONFIG = {
   },
 
   // ---- levels, ranks and power ---------------------------------------------
-  // The rank comes from the level and every rank is one zone:
-  //   E = level 1-9, D = 10-24, C = 25-49, B = 50-99, A = 100-199, S = 200-300.
-  // Inside a zone the enemy level rises from the inner to the outer edge.
+  // The rank (grade) comes from the level and every grade is one zone (one island):
+  //   F = level 1-24, E = 25-99, D = 100-199, C = 200-349, B = 350-499, A = 500-749, S = 750-999,
+  //   divine circles I = 1000-1099, II = 1100-1199, III = 1200-1300.
+  // Inside a zone the enemy level rises the deeper one goes into its island.
   levels: {
-    rankLevels: [1, 10, 25, 50, 100, 200, 300, 450, 650, 850], // first level of rank E, D, C, B, A, S, SS, SSS, L, M
-    rankNames: ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'L', 'M'],
-    maxLevel: 1000,
+    // The grades of the System (like the Primal Hunter books): F, E, D, C, B, A, S, then the three divine
+    // circles (I, II, III). One grade per island. rankLevels = first level of each.
+    rankLevels: [1, 25, 100, 200, 350, 500, 750, 1000, 1100, 1200],
+    rankNames: ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'I', 'II', 'III'],
+    maxLevel: 1300,
+    // the stages of a grade (first level of early, mid, late, peak); F and the divine circles have none.
+    // The peak of S is the demigod.
+    stages: [null, [25, 50, 75, 95], [100, 130, 160, 190], [200, 250, 300, 340], [350, 400, 450, 490], [500, 600, 700, 740], [750, 850, 950, 990], null, null, null],
     enemyRank: 10, // enemies (health, damage, XP) and their shadows: x10 per rank
     zoneSpread: 0.8, // inside a zone enemies grow up to x10^0.8 (about x6) towards the outer edge
     // Extra health of normal enemies per rank (bosses keep theirs). Gear,
@@ -223,7 +229,8 @@ export const CONFIG = {
     enemyHpRank: [1, 1.3, 1.8, 2.6, 3.6, 4.6, 4.4, 5, 4.8, 4.4],
     // XP for a level x this, per rank E ... M: the early ranks take longer, so the class, the Path and the
     // first gear have time to matter (the last ranks keep their pace).
-    xpRank: [1, 2, 2, 1.8, 1.5, 1.3, 1.1, 1, 1, 1],
+    // (the grades have many more levels than the old ranks: these keep the kills per grade as before)
+    xpRank: [0.362, 0.331, 0.339, 0.347, 0.559, 0.283, 0.353, 1.199, 1.407, 1.16],
     // The hunter from levels alone: damage x6 and health x8 per rank. Enemies
     // grow x10, so gear, stat points and the army must close the gap.
     playerRank: 6,
@@ -240,8 +247,20 @@ export const CONFIG = {
     // Enemies above your level give more, a higher rank gives 10x.
     xpBase: 150,
     xpPerLevel: 0.005,
-    pointsPerLevel: [3, 2, 1, 1, 0.5, 0.5, 1 / 3, 1 / 3, 1 / 3, 1 / 3], // stat points per level in rank E ... M (0.5 = one every second level)
-    rankPoints: [0, 10, 12, 15, 18, 20, 22, 25, 28, 30], // stat points for reaching rank D, C, B, A, S, SS, SSS, L, M
+    // Stats like in the books: every level brings stats of the race (on all five), of the class (on its main
+    // stats, classStats) and free points to spend, more in every grade. Only the spent free points are stored.
+    // The numbers grow large, so what a point does is measured against the old scale (legacy: the free points
+    // a hunter had at the same place before): the effect stays the same, see core/levels.js statUnit.
+    pointsPerLevel: [2, 3, 4, 6, 8, 10, 12, 14, 16, 18], // free points per level in grade F ... III
+    raceStats: [1, 1, 1, 2, 2, 3, 3, 4, 4, 5], // on each of the five stats per level (small: they come to every stat)
+    classStatsPerLevel: [3, 5, 8, 12, 18, 26, 36, 46, 56, 66], // per level, shared by the class's main stats
+    rankPoints: [0, 10, 12, 15, 18, 20, 22, 25, 28, 30], // free points for reaching grade E, D, C, B, A, S, I, II, III
+    legacy: { rankLevels: [1, 10, 25, 50, 100, 200, 300, 450, 650, 850], maxLevel: 1000, pointsPerLevel: [3, 2, 1, 1, 0.5, 0.5, 1 / 3, 1 / 3, 1 / 3, 1 / 3], rankPoints: [0, 10, 12, 15, 18, 20, 22, 25, 28, 30] },
+    // the main stats of the base classes (their children use their base's)
+    classStats: {
+      warrior: { str: 0.6, vit: 0.4 }, rogue: { agi: 0.5, per: 0.3, str: 0.2 }, mage: { int: 0.6, per: 0.4 },
+      cleric: { vit: 0.4, int: 0.4, per: 0.2 }, ranger: { per: 0.5, agi: 0.5 }, necromancer: { int: 0.7, vit: 0.3 },
+    },
     armyKillXp: 0.5, // share of the XP you get when one of your shadows lands the kill
     // What one stat point does. The stats decide the play style:
     //   Strength      hard hitting hunter
@@ -1480,5 +1499,6 @@ export const CONFIG = {
 CONFIG.world.zones.forEach((z, i) => {
   const L = CONFIG.levels;
   z.level = L.rankLevels[i];
+  z.rank = L.rankNames[i];
   z.levelTo = (L.rankLevels[i + 1] || L.maxLevel + 1) - 1;
 });

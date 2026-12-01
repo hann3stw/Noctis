@@ -3,7 +3,7 @@
 import { CONFIG } from '../config.js';
 import { track } from '../core/track.js';
 import { DODGE_CD_PER_LEVEL } from '../core/mastery.js';
-import { playerPower, playerHpPower, enemyPower, rankOf, hunterXpNeed } from '../core/levels.js';
+import { playerPower, playerHpPower, enemyPower, rankOf, hunterXpNeed, raceStatsAt, classStatsAt, statUnit } from '../core/levels.js';
 import { fmt } from '../core/format.js';
 import { input } from '../input/input.js';
 import { createPlayerModel } from '../render/models/player.js';
@@ -19,6 +19,17 @@ const ANIM = { moving: false, attack: 0, weapon: 'sword', combo: 0, cast: 0, dod
 const SWING_RATE = { daggers: 8, sword: 4.5, bow: 4, scythe: 3.4, staff: 3.4, spear: 5, hammer: 2.8, grimoire: 4, crossbow: 3.2, javelin: 4.5, wand: 6, orb: 4 };
 export const STAT_KEYS = ['str', 'agi', 'vit', 'int', 'per'];
 
+// the main stats of a class: those of its base class (CONFIG.progression.classStats), none without a class
+function classFocus(id) {
+  const F = CONFIG.progression.classStats, list = CONFIG.classes.list;
+  for (let k = 0, c = id; c && k < 8; k++) {
+    if (F[c]) return F[c];
+    const d = list[c];
+    c = d && (d.base || (d.parents && d.parents[0]));
+  }
+  return {};
+}
+
 export class Player {
   constructor(game, appearance) {
     this.game = game;
@@ -33,6 +44,10 @@ export class Player {
     this.level = 1;
     this.xp = 0;
     this.points = 0;
+    // spent: the free points the hunter put into each stat (saved); raw: all points of a stat (race + class +
+    // spent, what the stats page shows); stats: what they do (raw / statUnit, the scale every formula uses)
+    this.spent = { str: 0, agi: 0, vit: 0, int: 0, per: 0 };
+    this.raw = { str: 0, agi: 0, vit: 0, int: 0, per: 0 };
     this.stats = { str: 0, agi: 0, vit: 0, int: 0, per: 0 };
     this.essence = 0; // upgrade material from dismantled items
     this.autoSalvage = -1; // items up to this rarity are dismantled on pickup (-1 = off)
@@ -155,7 +170,7 @@ export class Player {
   serialize() {
     return {
       x: this.x, z: this.z, hp: this.hp, mana: this.mana, ult: this.ult,
-      level: this.level, xp: this.xp, points: this.points, stats: { ...this.stats }, essence: this.essence, autoSalvage: this.autoSalvage,
+      level: this.level, xp: this.xp, points: this.points, stats: { ...this.spent }, essence: this.essence, autoSalvage: this.autoSalvage,
       inventory: this.inventory.map((it) => ({ ...it })),
       equip: Object.fromEntries(Object.entries(this.equip).map(([k, v]) => [k, v ? { ...v } : null])),
       known: [...this.known], slots: [...this.slots], newSkills: [...this.newSkills],
@@ -169,7 +184,7 @@ export class Player {
     this.level = d.level || 1;
     this.xp = d.xp || 0;
     this.points = d.points || 0;
-    for (const k of STAT_KEYS) this.stats[k] = (d.stats && d.stats[k]) || 0;
+    for (const k of STAT_KEYS) this.spent[k] = (d.stats && d.stats[k]) || 0;
     this.essence = d.essence || 0;
     this.autoSalvage = typeof d.autoSalvage === 'number' ? d.autoSalvage : -1;
     // items this version does not know (from a newer or broken save) are left out
@@ -216,7 +231,18 @@ export class Player {
   }
 
   // ---- derived values -------------------------------------------------------
+  // the stats from race, class and spent points (see the constructor)
+  calcStats() {
+    const G = CONFIG.progression, lv = this.level, race = raceStatsAt(lv), unit = statUnit(lv);
+    const focus = classFocus(this.game && this.game.mainClass), cls = classStatsAt(lv);
+    for (const k of STAT_KEYS) {
+      this.raw[k] = race + cls * (focus[k] || 0) + this.spent[k];
+      this.stats[k] = this.raw[k] / unit;
+    }
+  }
+
   recalc() {
+    this.calcStats();
     const c = CONFIG.player, G = CONFIG.progression, S = G.stats, st = this.stats;
     const b = this.bonus;
     b.hp = b.speed = b.mana = b.crit = b.reload = b.damage = b.damageTaken = b.armyDamage = b.armyHp = b.armySlots = 0;
@@ -426,9 +452,8 @@ export class Player {
       this.xp -= this.xpNeed();
       this.level++;
       ups++;
-      // points per level depend on the rank (0.5 = one every second level)
-      const rate = G.pointsPerLevel[rankOf(this.level - 1)];
-      const pts = Math.floor(this.level * rate) - Math.floor((this.level - 1) * rate);
+      // free points per level depend on the grade (race and class stats come by themselves, see calcStats)
+      const pts = G.pointsPerLevel[rankOf(this.level - 1)];
       this.points += pts;
       gained += pts;
     }
@@ -453,7 +478,7 @@ export class Player {
   spendPoint(stat) {
     if (this.points <= 0) return false;
     this.points--;
-    this.stats[stat]++;
+    this.spent[stat]++;
     this.recalc();
     return true;
   }

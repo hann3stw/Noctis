@@ -174,6 +174,12 @@ export class World {
     return out;
   }
 
+  // the grade an island needs (the lowest zone on it): crossings and fast travel to it open at that grade
+  islandRankAt(x, z) {
+    const k = this.cellIndex(x, z), isl = k < 0 ? 0 : this.nearIsland[k];
+    return isl < 0 ? 0 : Math.min(...this.map.islands[isl].zones);
+  }
+
   // a random point in the box of zone zi (the caller checks that it is on the zone's land)
   randomInZone(zi, rng) {
     const b = this.zoneBox[zi];

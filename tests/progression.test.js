@@ -27,7 +27,8 @@ test('every playable class has a tree (hybrids use the one of their base)', () =
 });
 
 test('rank borders: the level of each rank', () => {
-  const borders = [[9, 0], [10, 1], [24, 1], [25, 2], [49, 2], [50, 3], [99, 3], [100, 4], [199, 4], [200, 5], [299, 5], [300, 6], [449, 6], [450, 7], [649, 7], [650, 8], [849, 8], [850, 9]];
+  // the grades of the books: F 1-24, E 25-99, D 100-199, C 200-349, B 350-499, A 500-749, S 750-999, circles from 1000
+  const borders = [[1, 0], [24, 0], [25, 1], [99, 1], [100, 2], [199, 2], [200, 3], [349, 3], [350, 4], [499, 4], [500, 5], [749, 5], [750, 6], [999, 6], [1000, 7], [1099, 7], [1100, 8], [1199, 8], [1200, 9], [1300, 9]];
   for (const [lv, r] of borders) assert.equal(rankOf(lv), r, 'level ' + lv);
 });
 
@@ -40,9 +41,10 @@ test('each step opens exactly at its rank, never one rank early', () => {
       assert.notEqual(at.status, 'rank', tree + ' ' + s.key + ' not open at its rank');
     }
   }
-  // level 99 -> rank B: no step; level 100 -> A
-  assert.ok(stepsOf('berserker', rankOf(99), full, null).every((x) => x.status === 'rank'));
-  assert.equal(stepsOf('berserker', rankOf(100), full, null)[0].status, 'pick');
+  // the last level of grade B: no step; the first level of grade A: the first one
+  const RL = CONFIG.levels.rankLevels;
+  assert.ok(stepsOf('berserker', rankOf(RL[4] - 1), full, null).every((x) => x.status === 'rank'));
+  assert.equal(stepsOf('berserker', rankOf(RL[4]), full, null)[0].status, 'pick');
 });
 
 test('a unique step needs its affinities and stays once open', () => {
@@ -158,7 +160,7 @@ test('specialization by play style: pure styles lead to fitting offers', () => {
 test('version 5: the companion of a Ranger world leaves the army, the rest stays; repeatable', () => {
   const v4 = { version: 4, mainClass: 'ranger', seed: 77, army: { units: [{ type: 'gloomfang', tier: 1, level: 9, xp: 3, totalXp: 500, stage: 0, alive: true, hp: 40 }] }, player: { known: ['piercingShot'], inventory: [], equip: {} }, path: { chosen: [] } };
   const v5 = migrateSave(structuredClone(v4));
-  assert.equal(v5.version, 5);
+  assert.equal(v5.version, 6);
   assert.equal(v5.army.units.length, 0);
   assert.equal(v5.companion.level, 9);
   assert.equal(v5.companion.totalXp, 500);

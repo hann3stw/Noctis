@@ -18,6 +18,7 @@ import { play } from '../core/sfx.js';
 import { skillOk } from '../core/classes.js';
 import { affinityHtml, historyHtml, classTreeHtml, describeOps } from './classPanel.js';
 import { GUARANTEED, stepsOf, progName, STEPS } from '../core/classProgression.js';
+import { raceStatsAt, gradeLabel, gradeName } from '../core/levels.js';
 import { hints } from '../core/hints.js';
 import { campView, campHub, campAct, campSections, campNews, SECTIONS } from './camp.js';
 
@@ -600,7 +601,7 @@ export class Menu {
   stats() {
     const P = this.game.player, K = CONFIG.progression.defenseK;
     const rows = STAT_KEYS.map((k) => `<div class="s-row"><div><b>${t('stat.' + k)}</b><small>${t(k === 'int' ? 'stat.int.desc.' + this.game.intRole() : 'stat.' + k + '.desc')}</small></div>
-      <span>${P.stats[k]}</span><button class="ap-btn" data-act="stat" data-stat="${k}"${P.points > 0 ? '' : ' disabled'}>+</button></div>`).join('') + this.masteryRows();
+      <span title="${t('stats.split', { race: fmt(raceStatsAt(P.level)), cls: fmt(Math.round(P.raw[k] - P.spent[k] - raceStatsAt(P.level))), spent: fmt(P.spent[k]) })}">${fmt(Math.round(P.raw[k]))}</span><button class="ap-btn" data-act="stat" data-stat="${k}"${P.points > 0 ? '' : ' disabled'}>+</button></div>`).join('') + this.masteryRows();
     const d = [
       ['hp', fmt(P.maxHp)], ['hpRegen', fmt(P.hpRegen)], ['mana', P.maxMana], ['manaRegen', P.manaRegen.toFixed(1)],
       ['damage', fmt(P.power())], ['dps', fmt(P.power() * (1 + P.crit * (P.critDmg - 1)) / P.reloadTime)], ['skill', fmt(P.skillPower())], ['crit', pct(P.crit)], ['critDmg', pct(P.critDmg)], ['defense', P.defense],
@@ -611,14 +612,14 @@ export class Menu {
     // the rank and when the next one comes
     const L = CONFIG.levels.rankLevels, r = this.game.rankIndex;
     const rank = r + 1 < L.length
-      ? this.game.trialDue() ? t('stats.trialRank', { rank: RANKS[r], next: RANKS[r + 1] }) : t('stats.nextRank', { rank: RANKS[r], next: RANKS[r + 1], level: L[r + 1] })
-      : t('stats.maxRank', { rank: RANKS[r] });
+      ? this.game.trialDue() ? t('stats.trialRank', { next: gradeName(r + 1) }) : t('stats.nextRank', { next: gradeName(r + 1), level: L[r + 1] })
+      : t('stats.maxRank');
     // deadly gate tiers reached per zone
     const tiers = this.game.gateTiers.map((n, zi) => (n > 0 ? t('zone.' + CONFIG.world.zones[zi].id) + ' +' + n : '')).filter(Boolean).join(' · ');
     return `<div class="stats">
       <div class="s-left" data-scroll="stats">
         <div class="s-head">${this.game.mainClass ? `<i class="emb" data-c="${this.game.mainClass}"></i>` : ''}<b>${t('hud.level', { level: P.level })}</b><span>${t('stats.xp', { xp: fmt(Math.floor(P.xp)), need: fmt(P.xpNeed()) })}</span>
-          <small class="s-rank">${rank}</small>${tiers ? `<small class="s-rank">${t('stats.tiers', { list: tiers })}</small>` : ''}
+          <small class="s-rank">${gradeLabel(P.level)} · ${rank}</small>${tiers ? `<small class="s-rank">${t('stats.tiers', { list: tiers })}</small>` : ''}
           <em class="${P.points > 0 ? 'on' : ''}">${t('stats.points', { n: P.points })}</em></div>${rows}</div>
       <div class="s-right" data-scroll="derived">${d}
         <h4 class="rune-h">${t('aff.title')}</h4><small class="mp-note">${t('aff.hint')}</small>${affinityHtml(this.game, true)}${historyHtml(this.game)}</div></div>`;

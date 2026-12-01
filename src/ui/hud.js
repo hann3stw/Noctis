@@ -9,6 +9,7 @@ import { input } from '../input/input.js';
 import { BEHAVIORS } from '../entities/army.js';
 import { skillDef } from '../combat/skills.js';
 import { RANKS } from '../world/gates.js';
+import { gradeLabel } from '../core/levels.js';
 import { fmt } from '../core/format.js';
 import { SKILL_ICONS, UI_ICONS } from './icons.js';
 import { settings, gfx } from '../core/settings.js';
@@ -753,7 +754,8 @@ export class Hud {
       this.vRank = game.rankIndex;
       this.xpLabel.textContent = P.level;
       this.xpLabel.dataset.n = String(P.level).length; // 4 digits get a smaller font
-      this.rankLabel.textContent = t('hud.rankShort', { rank: RANKS[Math.min(RANKS.length - 1, game.rankIndex)] });
+      // the grade and its stage (early, mid, late, peak), like in the books
+      this.rankLabel.textContent = gradeLabel(P.level, true);
     }
     // progress through the rank, up to its trial (or to the Abyss in the last one)
     const RL = CONFIG.levels.rankLevels, ri = game.rankIndex, cap = game.levelCap();

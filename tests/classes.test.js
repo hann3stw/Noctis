@@ -255,14 +255,18 @@ test('a version 3 save becomes version 4 and keeps everything', () => {
     player: { level: 120, known: ['cleave', 'smite'], slots: ['cleave', 'smite', 'divineIntervention', null], inventory: [{ kind: 'weapon', type: 'sword', rarity: 3 }], equip: {} } };
   const copy = structuredClone(v3);
   const v4 = migrateSave(v3);
-  assert.equal(v4.version, 5);
-  for (const k of ['mainClass', 'rankIndex', 'specDone', 'path', 'forge', 'mastery', 'runes', 'army', 'player']) assert.deepEqual(v4[k], copy[k], k);
+  assert.equal(v4.version, 6);
+  for (const k of ['mainClass', 'specDone', 'path', 'forge', 'mastery', 'runes', 'army']) assert.deepEqual(v4[k], copy[k], k);
+  // version 6 (the grades of the books): the level, gear and skills stay, the grade follows from the level
+  for (const k of ['level', 'known', 'slots', 'inventory']) assert.deepEqual(v4.player[k], copy.player[k], k);
+  assert.equal(v4.rankIndex, 2); // level 120 = grade D
+  assert.equal(v4.trialRank, 2);
   assert.equal(v4.affinities, null); // nothing made up
   // a migrated save is left alone
   const again = migrateSave(structuredClone(v4));
   assert.deepEqual(again, v4);
   // very old saves still come through all steps
-  assert.equal(migrateSave({ version: 1, player: { level: 9, inventory: [], equip: {} } }).version, 5);
+  assert.equal(migrateSave({ version: 1, player: { level: 9, inventory: [], equip: {} } }).version, 6);
   assert.equal(migrateSave({ version: 2, player: { inventory: [{ rarity: 1 }], equip: {} } }).player.inventory[0].rarity, 2);
 });
 
@@ -284,15 +288,16 @@ test('every rune of a new skill changes something it really has (not only its ma
 test('loot: the second class skill can drop even with a full skill cap', async () => {
   const { rollLoot, setLootClass } = await import('../src/core/items.js');
   setLootClass('berserker');
-  // a Berserker at rank B (level 60) that already knows many skills
+  // a Berserker at grade C (rank index 3, where its skills drop) that already knows many skills
+  const RL = (await import('../src/config.js')).CONFIG.levels.rankLevels, inC = RL[3] + 10;
   const known = ['cleave', 'shieldBash', 'groundSlam', 'shieldRush', 'challengingRoar', 'ironWill', 'shadowWave', 'nightLance', 'daggerRain', 'bladeDance', 'frenzyCleave', 'bloodstorm'];
   let found = 0;
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(60, 0, known); if (it.kind === 'skill') { assert.equal(it.type, 'recklessCharge'); found++; } }
+  for (let k = 0; k < 4000; k++) { const it = rollLoot(inC, 0, known); if (it.kind === 'skill') { assert.equal(it.type, 'recklessCharge'); found++; } }
   assert.ok(found > 0);
-  // and never before rank B
+  // and never before that grade
   setLootClass('berserker');
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(20, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
+  for (let k = 0; k < 4000; k++) { const it = rollLoot(RL[3] - 1, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
   // a Warrior never gets Berserker skills
   setLootClass('warrior');
-  for (let k = 0; k < 4000; k++) { const it = rollLoot(60, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
+  for (let k = 0; k < 4000; k++) { const it = rollLoot(inC, 0, []); assert.ok(!(it.kind === 'skill' && ['frenzyCleave', 'recklessCharge', 'bloodstorm'].includes(it.type))); }
 });

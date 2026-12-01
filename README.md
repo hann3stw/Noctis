@@ -128,10 +128,11 @@ HTTPS (or localhost) for offline mode and installing.
 
 - The world is an archipelago made from the world seed (`src/world/mapgen.js`,
   preview of a seed: `node tools/mapPreview.mjs <seed> map.png`). The start
-  island holds the camp, Whispering Meadow (E) around it and Gloomwood (D);
-  every later island is one rank: Rotmire Swamp (C), Sunken Ruins (B),
-  Frostfang Peaks (A), Ashen Caldera (S), Shattered Expanse (SS), Stormspire
-  Highlands (SSS), Titans' Graveyard (L) and Throne of the Void (M). Later
+  island holds the camp, Whispering Meadow (F) around it and Gloomwood (E);
+  every later island is one grade: Rotmire Swamp (D), Sunken Ruins (C),
+  Frostfang Peaks (B), Ashen Caldera (A), Shattered Expanse (S), and the three
+  divine circles: Stormspire Highlands (I), Titans' Graveyard (II) and Throne of
+  the Void (III) (planets later). Later
   islands are bigger, and out of a fight the hunter walks 5 % faster per rank.
   Every rank multiplies enemy health, damage and XP by 10.
 - The islands have coasts, lakes, rivers (fordable), cliff lines (walls with
@@ -146,13 +147,25 @@ HTTPS (or localhost) for offline mode and installing.
 - Worlds from before the islands (save `layout` 2) keep all progress; captured
   outposts, fortifications, the waypoint and the hunts start over, the hunter
   starts in the camp and the islands of the zones already known are uncovered.
-- The rank comes from the level: E = level 1-9, D = 10-24, C = 25-49,
-  B = 50-99, A = 100-199, S = 200-299, SS = 300-449, SSS = 450-649,
-  L = 650-849, M = 850-1000. Every zone covers the levels of its rank;
-  enemies get higher levels (up to about x6 stronger) the deeper one goes
-  into their island. Every new rank gives many stat points (10, 12, 15, 18, 20,
-  22, 25, 28, 30); levels give 3 points in E, 2 in D, 1 in C and B, one every
-  second level in A and S and one every third level from SS on.
+- Grades like in the Primal Hunter books (`levels.rankLevels`): F = level 1-24,
+  E = 25-99, D = 100-199, C = 200-349, B = 350-499, A = 500-749, S = 750-999,
+  then the divine circles I = 1000-1099, II = 1100-1199, III = 1200-1300. E to S
+  have stages (early, mid, late, peak; the peak of S is the demigod), shown on the
+  HUD. The XP per level is set so every grade takes as many kills as the old rank
+  in its place (`levels.xpRank`). Every zone covers the levels of its grade;
+  enemies get higher levels (up to about x6 stronger) the deeper one goes into
+  their island.
+- Stats like in the books: every level brings race stats (on all five), class
+  stats (on the class's main stats, `progression.classStats`) and free points,
+  more in every grade (`raceStats`, `classStatsPerLevel`, `pointsPerLevel`);
+  every new grade gives free points too (`rankPoints`). Only the spent free
+  points are saved. What a point does is measured against the old scale:
+  `statUnit(level)` = all points one has now / the free points one had at the
+  same place before, so the hunter is about as strong as before while the
+  numbers grow like in the books (focused builds about 10-15 % less in their
+  main stats, the race stats give a little of everything). Worlds from before
+  (save version 6) keep their level; the grade follows from it, and the free
+  points are spread over the stats as before.
 - Normal enemies get extra health in later ranks (`levels.enemyHpRank`):
   with good gear an enemy of your level takes about 2-3 hits from rank A on,
   about one with perfect gear; early ranks stay quick. Kills give a bit more
@@ -165,7 +178,7 @@ HTTPS (or localhost) for offline mode and installing.
 - Four difficulties, chosen when a world is made; they cannot be changed
   later (the settings only show it): Easy (enemies 70 % health, 60 % damage),
   Normal (x1 / x1.1), Hard (x1.5 / x1.75, slightly better loot) and Extreme
-  (x2.4 / x2.8, better loot; in rank E x1.6 / x1.8). Worlds from before keep Hard.
+  (x2.4 / x2.8, better loot; in grade F x1.6 / x1.8). Worlds from before keep Hard.
   Values: `src/config.js` -> `difficulty`.
 - Kills of your shadows give you half the XP.
 - Every zone has three enemy types (melee, ranged, charger). Elites (gold
