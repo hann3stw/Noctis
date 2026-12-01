@@ -41,7 +41,8 @@ export class EvolutionState {
     this.spirits = {};
     for (const k in s.spirits || {}) if (SPIRITS[k]) this.spirits[k] = Math.max(0, s.spirits[k] | 0);
     this.variant = VARIANTS[s.variant] ? s.variant : '';
-    this.pending = s.pending && s.pending.rank > 0 ? { rank: s.pending.rank | 0, spirit: !!s.pending.spirit, variant: !!s.pending.variant } : null;
+    // spirit: how many spirits are still to choose (older worlds can have several at once)
+    this.pending = s.pending && s.pending.rank > 0 ? { rank: s.pending.rank | 0, spirit: s.pending.spirit === true ? 1 : Math.max(0, s.pending.spirit | 0), variant: !!s.pending.variant } : null;
     this.quest = s.quest | 0; // the grade whose evolution quest is done (0 = none)
   }
 
@@ -73,7 +74,7 @@ export class EvolutionState {
   evolve(rank, perfect, needsVariant, miss = []) {
     if (this.has(rank)) return false;
     this.list.push({ rank, perfect, miss: perfect ? [] : miss });
-    this.pending = { rank, spirit: rank >= SPIRIT_RANK, variant: !!needsVariant };
+    this.pending = { rank, spirit: rank >= SPIRIT_RANK ? 1 : 0, variant: !!needsVariant };
     this.settle(); // nothing to choose: only the title is shown
     return true;
   }
@@ -81,7 +82,7 @@ export class EvolutionState {
   pickSpirit(id) {
     if (!this.pending || !this.pending.spirit || !SPIRITS[id]) return false;
     this.spirits[id] = (this.spirits[id] || 0) + 1;
-    this.pending.spirit = false;
+    this.pending.spirit--;
     this.settle();
     return true;
   }
@@ -95,6 +96,14 @@ export class EvolutionState {
   }
 
   settle() {
-    if (this.pending && !this.pending.spirit && !this.pending.variant) this.pending = null;
+    if (this.pending && this.pending.spirit <= 0 && !this.pending.variant) this.pending = null;
+  }
+
+  // worlds from before the Evolution: the titles of the grades already reached (not perfect), and a spirit to
+  // choose for every grade from C up to the current one
+  catchUp(rankIndex) {
+    for (let r = 1; r <= rankIndex; r++) if (!this.has(r)) this.list.push({ rank: r, perfect: false, miss: ['skipped'] });
+    const spirits = Math.max(0, rankIndex - SPIRIT_RANK + 1);
+    if (spirits > 0) this.pending = { rank: rankIndex, spirit: spirits, variant: false };
   }
 }

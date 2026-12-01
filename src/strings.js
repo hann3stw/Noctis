@@ -112,6 +112,7 @@ const STRINGS = {
     'evo.miss.outposts': 'outposts of your island',
     'evo.miss.skipped': 'more than one grade at once',
     'evo.spiritTitle': 'Choose a spirit',
+    'evo.spiritLeft': '{n} to choose',
     'evo.spiritHint': 'With this evolution you pick a small part of your Path to grow into. Taking one again deepens it.',
     'evo.spirit.hunter': 'Spirit of the Hunter',
     'evo.spirit.hunter.sub': 'Strength in the hunt',

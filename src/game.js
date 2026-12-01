@@ -134,6 +134,7 @@ export class Game {
     this.awakening = new AwakeningState(save && save.awakening, this.mainClass, this.rankIndex);
     this.progression = new ClassProgression(save && save.classProgression); // rank A to M (core/classProgression.js)
     this.evo = new EvolutionState(save && save.evolution); // the evolutions: titles, spirits, class version (core/evolution.js)
+    if (save && !save.evolution) this.evo.catchUp(this.rankIndex); // older worlds: the evolutions of the grades they reached
     this.xpBoostT = save ? Math.max(0, save.xpBoostT || 0) : 0; // seconds of Double XP left
     this.gateTiers = save && Array.isArray(save.gateTiers) ? save.gateTiers.map((n) => n | 0) : []; // deadly gate tier per zone
     this.appearance = { ...CONFIG.defaultAppearance, ...(save ? save.appearance : opts.appearance) };

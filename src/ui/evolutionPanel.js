@@ -59,6 +59,8 @@ export class EvolutionPanel {
       if (P && P.variant) g.evo.pickVariant(this.variant);
       g.evoShow = 0;
       g.player.recalc();
+      // more spirits to choose (an older world catching up): the next one
+      if (g.evo.pending && g.evo.pending.spirit > 0) { this.spirit = ''; this.render(); return; }
       this.close();
       // the Path pick of this grade comes now (unless a class choice comes first; it opens by itself)
       if (!g.awakeningPending() && g.path.due() && g.gates.active < 0) g.menu.open('path');
@@ -84,7 +86,7 @@ export class EvolutionPanel {
         const n = (E.spirits[id] || 0) + 1;
         return card('spirit', id, this.spirit === id, t('evo.spirit.' + id) + (n > 1 ? ' ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][n] : ''), t('evo.spirit.' + id + '.sub'), describeOps({ add: {}, mul: {}, bonus: SPIRITS[id] }));
       }).join('');
-      spirit = `<h4>${t('evo.spiritTitle')}</h4><small class="mp-note">${t('evo.spiritHint')}</small><div class="cls-grid aw-grid">${cards}</div>`;
+      spirit = `<h4>${t('evo.spiritTitle')}${P.spirit > 1 ? ' · ' + t('evo.spiritLeft', { n: P.spirit }) : ''}</h4><small class="mp-note">${t('evo.spiritHint')}</small><div class="cls-grid aw-grid">${cards}</div>`;
     }
     if (P && P.variant && cls) {
       const cn = t('mc.' + cls);
