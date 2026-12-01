@@ -2,7 +2,6 @@
 // the ground. Walking into a chest opens it, walking over a pickup takes it.
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { levelAt } from '../core/levels.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
 import { box, merge, flatMaterial } from '../render/geo.js';
 import { rollLoot, RARITY_COLORS } from '../core/items.js';
@@ -49,13 +48,18 @@ export class Loot {
     const rng = mulberry32(hashSeed(game.seed, 303, 404));
     const xs = [], zs = [], levels = [];
     const world = game.world;
-    for (const zone of CONFIG.world.zones) {
+    const M = world.map;
+    // the places of interest of the map get a chest first, the rest lies anywhere on the zone's land
+    const spots = M.pois.slice();
+    CONFIG.world.zones.forEach((zone, zi) => {
+      const want = Math.round(zone.chests * (M.area[zi] / 1e6));
       let placed = 0, tries = 0;
-      while (placed < zone.chests && tries++ < zone.chests * 40) {
-        const rIn = zone.inner + 10, rOut = zone.outer - 6;
-        const r = Math.sqrt(rIn * rIn + rng() * (rOut * rOut - rIn * rIn));
-        const ang = rng() * Math.PI * 2;
-        const x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+      const mine = spots.filter((p) => p.zone === zi);
+      while (placed < want && tries++ < want * 60) {
+        const poi = mine.length ? mine.pop() : null;
+        const at = poi || world.randomInZone(zi, rng), x = at.x, z = at.z;
+        const ck = world.cellIndex(x, z);
+        if (ck < 0 || M.zone[ck] !== zi || world.blockedAt(x, z) > 0.05) continue;
         if (world.nearSafe(x, z, 4) || world.nearGate(x, z, 10)) continue;
         let ok = true;
         for (let k = 0; k < xs.length; k++) {
@@ -63,10 +67,10 @@ export class Loot {
           if (dx * dx + dz * dz < 400) { ok = false; break; }
         }
         if (!ok) continue;
-        xs.push(x); zs.push(z); levels.push(levelAt(r));
+        xs.push(x); zs.push(z); levels.push(world.levelAt(x, z));
         placed++;
       }
-    }
+    });
     this.chestCount = xs.length;
     this.cx = Float32Array.from(xs);
     this.cz = Float32Array.from(zs);

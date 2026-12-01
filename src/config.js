@@ -5,17 +5,17 @@
 
 export const CONFIG = {
   world: {
-    campRadius: 20, // safe zone around the world centre
+    campRadius: 20, // safe zone around the camp (the middle of the start island, at 0, 0)
     chunkSize: 32, // decoration is streamed in square chunks of this size
     decorLoadRadius: 64, // decoration chunks are kept loaded within this distance
-    voidWidth: 70, // dark ground beyond the last zone
+    // the water around and between the islands (render: world.js buildGround)
+    water: { color: 0x1d4a6e, opacity: 0.84, level: -0.18, depth: 2.6, bed: 0x10283c, sand: 0xc2ae84, cliff: 0x2c2828, path: 0x9c8460 },
     groundTile: 120, // the ground is drawn in square tiles of this size
     groundCell: 8, // colour resolution of the ground
-    // Ring shaped zones from the camp outwards, one per rank (E, D, C, B, A, S,
-    // SS, SSS, L, M). New zones are only ever added at the outside, so the
-    // places of old ones (and the outposts and gates of saved worlds) stay.
-    // Their levels come from levels.rankLevels (see below).
-    //   packs, champions, chests  how many of each the zone gets
+    // The zones, one per rank (E, D, C, B, A, S, SS, SSS, L, M). Where they lie is decided by the world map
+    // (src/world/mapgen.js: an archipelago, E and D share the start island). Their levels come from
+    // levels.rankLevels (see below).
+    //   packs, champions, chests  how many of each per million square units of the zone's land
     //   decor      average decoration pieces per chunk
     //   light      sky, ground and sun colour while the player is in the zone; haze = colour of the
     //              distance haze, exposure = brightness of the tone mapping (render/atmosphere.js)
@@ -23,8 +23,8 @@ export const CONFIG = {
     //              wobble, blink (0..1), size, height of the layer, share (of the preset's count), glow
     zones: [
       {
-        id: 'meadow', rank: 'E', inner: 20, outer: 280,
-        packs: 80, champions: 6, chests: 22,
+        id: 'meadow', rank: 'E',
+        packs: 277, champions: 20.8, chests: 90, // per million square units of the zone's land
         groundColors: [0x3c7a3a, 0x4a8c42, 0x58963c],
         decor: { grass: 34, flower: 9, bush: 3, rock: 1.6, tree: 2.2 },
         enemyTypes: ['gloomfang', 'thornspitter', 'tuskboar'],
@@ -33,8 +33,8 @@ export const CONFIG = {
         motes: { color: 0xd8ff70, vel: [0.15, 0.05, 0.1], wobble: 0.9, blink: 1, size: 0.17, height: 3, glow: 1.2 },
       },
       {
-        id: 'forest', rank: 'D', inner: 280, outer: 520,
-        packs: 170, champions: 10, chests: 36,
+        id: 'forest', rank: 'D',
+        packs: 240, champions: 14.1, chests: 60, // per million square units of the zone's land
         groundColors: [0x2c5e2e, 0x356a32, 0x2a5428],
         decor: { grass: 16, fern: 9, mushroom: 2, bush: 3, rock: 1.2, tree: 3, pine: 6 },
         enemyTypes: ['mossback', 'hollowArcher', 'antlerstag'],
@@ -43,8 +43,8 @@ export const CONFIG = {
         motes: { color: 0x9aff9a, vel: [0.1, 0.04, 0.12], wobble: 0.8, blink: 1, size: 0.2, height: 3.5, glow: 1.1 },
       },
       {
-        id: 'swamp', rank: 'C', inner: 520, outer: 760,
-        packs: 240, champions: 13, chests: 48,
+        id: 'swamp', rank: 'C',
+        packs: 212, champions: 11.5, chests: 50, // per million square units of the zone's land
         groundColors: [0x3e4a2c, 0x46512e, 0x35402a, 0x4a4630],
         decor: { reed: 16, puddle: 3, deadTree: 2.5, glowShroom: 3, bush: 1.5, rock: 0.8 },
         enemyTypes: ['bogshambler', 'sporemother', 'mirecrawler'],
@@ -53,8 +53,8 @@ export const CONFIG = {
         motes: { color: 0x9adf70, vel: [0.12, 0.12, -0.06], wobble: 0.6, blink: 0.4, size: 0.18, height: 3 },
       },
       {
-        id: 'ruins', rank: 'B', inner: 760, outer: 1000,
-        packs: 300, champions: 15, chests: 56,
+        id: 'ruins', rank: 'B',
+        packs: 192, champions: 9.6, chests: 42, // per million square units of the zone's land
         groundColors: [0x8a7d62, 0x7c7058, 0x948468],
         decor: { dryGrass: 18, rubble: 5, pillar: 1.6, wall: 1.1, rock: 1.2, deadTree: 0.8 },
         enemyTypes: ['sentinel', 'acolyte', 'ruinhound'],
@@ -63,8 +63,8 @@ export const CONFIG = {
         motes: { color: 0xd8c0a0, vel: [0.6, 0.02, 0.25], wobble: 0.3, size: 0.13, height: 4, share: 0.8, glow: 0.7 },
       },
       {
-        id: 'ice', rank: 'A', inner: 1000, outer: 1240,
-        packs: 350, champions: 17, chests: 64,
+        id: 'ice', rank: 'A',
+        packs: 176, champions: 8.6, chests: 38, // per million square units of the zone's land
         groundColors: [0xd8e4ee, 0xc4d6e6, 0xe6eef6],
         decor: { snowMound: 6, snowPine: 4, crystal: 2, iceRock: 1.6 },
         enemyTypes: ['frostTroll', 'iceWisp', 'snowram'],
@@ -73,8 +73,8 @@ export const CONFIG = {
         motes: { color: 0xffffff, vel: [0.35, -0.9, 0.15], wobble: 0.4, size: 0.16, height: 9, share: 1.3, glow: 0.85 },
       },
       {
-        id: 'volcano', rank: 'S', inner: 1240, outer: 1480,
-        packs: 400, champions: 19, chests: 70,
+        id: 'volcano', rank: 'S',
+        packs: 166, champions: 7.9, chests: 34, // per million square units of the zone's land
         groundColors: [0x463634, 0x523c34, 0x3c302e, 0x5c4034],
         decor: { ash: 8, basalt: 2.2, lavaPool: 1.6, charredTree: 1.8, emberCrystal: 1.2 },
         enemyTypes: ['magmaBrute', 'emberImp', 'cinderhound'],
@@ -83,8 +83,8 @@ export const CONFIG = {
         motes: { color: 0xff7a30, vel: [0.15, 0.8, 0.1], wobble: 0.5, blink: 0.5, size: 0.17, height: 7, glow: 1.3 },
       },
       {
-        id: 'shardwaste', rank: 'SS', inner: 1480, outer: 1720,
-        packs: 420, champions: 20, chests: 72,
+        id: 'shardwaste', rank: 'SS',
+        packs: 148, champions: 7.1, chests: 30, // per million square units of the zone's land
         groundColors: [0x6a5a7c, 0x5e5070, 0x786888],
         decor: { crystalTuft: 10, shardCrystal: 2, rock: 1, rubble: 3 },
         enemyTypes: ['shardGolem', 'prismWisp', 'glassStalker'],
@@ -93,8 +93,8 @@ export const CONFIG = {
         motes: { color: 0xff9ae0, vel: [0.1, 0.15, 0.1], wobble: 0.5, blink: 1, size: 0.16, height: 4 },
       },
       {
-        id: 'stormspire', rank: 'SSS', inner: 1720, outer: 1960,
-        packs: 440, champions: 21, chests: 74,
+        id: 'stormspire', rank: 'SSS',
+        packs: 135, champions: 6.5, chests: 27, // per million square units of the zone's land
         groundColors: [0x4a5464, 0x424c5a, 0x56606e],
         decor: { dryGrass: 8, stormRock: 1.5, pylon: 0.7, rubble: 2.5, deadTree: 0.8 },
         enemyTypes: ['stormBrute', 'voltWisp', 'thunderhorn'],
@@ -103,8 +103,8 @@ export const CONFIG = {
         motes: { color: 0x9ad8ff, vel: [0.9, 0.05, 0.4], wobble: 0.3, blink: 0.8, size: 0.14, height: 5 },
       },
       {
-        id: 'bonefield', rank: 'L', inner: 1960, outer: 2200,
-        packs: 460, champions: 22, chests: 76,
+        id: 'bonefield', rank: 'L',
+        packs: 125, champions: 6.0, chests: 24, // per million square units of the zone's land
         groundColors: [0x5a5e4e, 0x52564a, 0x64685a],
         decor: { boneShard: 6, ribs: 0.6, skull: 0.5, deadTree: 1.4, ash: 5 },
         enemyTypes: ['boneColossus', 'gravePriest', 'ribHound'],
@@ -113,8 +113,8 @@ export const CONFIG = {
         motes: { color: 0xc8c8b0, vel: [0.3, 0.05, 0.2], wobble: 0.4, size: 0.13, height: 4, share: 0.8, glow: 0.6 },
       },
       {
-        id: 'voidthrone', rank: 'M', inner: 2200, outer: 2440,
-        packs: 480, champions: 23, chests: 78,
+        id: 'voidthrone', rank: 'M',
+        packs: 116, champions: 5.6, chests: 22, // per million square units of the zone's land
         groundColors: [0x3a3048, 0x42364e, 0x342a40],
         decor: { ash: 6, voidCrystal: 2, voidSpire: 1, basalt: 0.8 },
         enemyTypes: ['voidKnight', 'voidEye', 'nightmare'],
@@ -1163,8 +1163,6 @@ export const CONFIG = {
   minimap: {
     localRadius: 110, // world units shown around the player (tap for the big map)
     refresh: 0.1, // seconds between two redraws
-    fogCell: 24, // the map is uncovered in squares of this size ...
-    fogReveal: 48, // ... within this distance of the hunter
   },
 
   // Daily quests: three a day (easy, medium, hard), new ones at midnight. They
@@ -1392,8 +1390,8 @@ export const CONFIG = {
   },
 
   sim: {
-    maxEnemies: 20000,
-    maxPacks: 4000,
+    maxEnemies: 26000,
+    maxPacks: 5500,
     activeRadius: 55, // enemies further away are not simulated
     respawnTime: 40,
     respawnMinPlayerDist: 45, // packs only respawn when the player is away

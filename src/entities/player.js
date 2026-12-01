@@ -808,10 +808,7 @@ export class Player {
       nz += mz * sp * dt;
     }
 
-    // world edge and obstacles
-    const lim = game.world.radius - 1.5;
-    const r2 = nx * nx + nz * nz;
-    if (r2 > lim * lim && game.gates.active < 0) { const k = lim / Math.sqrt(r2); nx *= k; nz *= k; }
+    // obstacles and the land's edges (world.resolve)
     if (game.gates.active >= 0) {
       game.gates.clamp(nx, nz, this.radius);
       this.x = game.gates.cx;

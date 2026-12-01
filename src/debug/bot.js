@@ -146,13 +146,15 @@ export function createBot(game, opts = {}) {
       const L = game.loot;
       let cb = -1, cd = 90;
       for (let k = 0; k < L.chestCount; k++) { if (L.cT[k] > 0) continue; const d2 = dist(L.cx[k], L.cz[k]); if (d2 < cd) { cd = d2; cb = k; } }
-      if (cb >= 0 && opts.chests !== false && game.player.level >= 1 && C.world.zones[Math.min(game.rankIndex, C.world.zones.length - 1)] && Math.hypot(L.cx[cb], L.cz[cb]) > C.world.zones[Math.min(game.rankIndex, C.world.zones.length - 1)].inner - 5 && Math.hypot(L.cx[cb], L.cz[cb]) < C.world.zones[Math.min(game.rankIndex, C.world.zones.length - 1)].outer) { steerTo(L.cx[cb], L.cz[cb], 0.5); log.chestWalk = (log.chestWalk || 0) + 1; return; }
-      // walk the ring of the zone of this rank
-      const zones = C.world.zones, z = zones[Math.min(game.rankIndex, zones.length - 1)];
-      const r = Math.max(z.inner + 15, Math.min(z.outer - 20, z.inner + (z.outer - z.inner) * 0.35)), cur = Math.hypot(P.x, P.z);
+      const zi = Math.min(game.rankIndex, C.world.zones.length - 1);
+      if (cb >= 0 && opts.chests !== false && game.world.zoneAtPos(L.cx[cb], L.cz[cb]) === zi) { steerTo(L.cx[cb], L.cz[cb], 0.5); log.chestWalk = (log.chestWalk || 0) + 1; return; }
+      // wander around the middle of the zone of this rank (towards points on its land)
+      const c = game.world.zoneCenter[zi] || { x: 0, z: 0 };
       bot.wander -= dt;
-      if (Math.abs(cur - r) > 12) steerTo(Math.cos(bot.angle) * r, Math.sin(bot.angle) * r, 2);
-      else { if (bot.wander <= 0) { bot.wander = 6; bot.angle += 0.35; } steerTo(Math.cos(bot.angle) * r, Math.sin(bot.angle) * r, 2); }
+      if (bot.wander <= 0) { bot.wander = 8; bot.angle += 0.6 + Math.random(); }
+      let tx = c.x + Math.cos(bot.angle) * 180, tz = c.z + Math.sin(bot.angle) * 180;
+      if (!game.world.walkable(tx, tz)) { tx = c.x; tz = c.z; }
+      steerTo(tx, tz, 2);
       return;
     }
     const d = dist(E.x[i], E.z[i]), w = C.weapons[P.weapon], ranged = w.range > 6;

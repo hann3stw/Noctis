@@ -24,3 +24,15 @@ test('islands, crossings and places', () => {
     assert.ok(m.outposts.length >= MAP.islands.length * MAP.outposts);
   }
 });
+
+test('every zone has land, levels rise with the depth', async () => {
+  const { CONFIG } = await import('../src/config.js');
+  const { levelIn } = await import('../src/core/levels.js');
+  const m = generateMap(4242);
+  CONFIG.world.zones.forEach((z, zi) => {
+    assert.ok(m.area[zi] > 2e5, 'zone ' + z.id + ' has land');
+    assert.equal(levelIn(zi, 0), z.level);
+    assert.equal(levelIn(zi, 1), z.levelTo);
+  });
+  for (let k = 0; k < m.W * m.H; k += 97) if (m.zone[k] >= 0) assert.ok(m.depth[k] >= 0 && m.depth[k] <= 1);
+});

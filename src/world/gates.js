@@ -24,7 +24,7 @@ const PAUSE = 0, WINDUP = 1, CHARGE = 2, ROAR = 3;
 
 // arenas lie far outside the world, one per gate
 export function arenaCenter(i) {
-  return { x: 4200 + i * 220, z: 4200 };
+  return { x: 30000 + i * 220, z: 30000 }; // far beyond every map (world/mapgen.js), where no land blocks
 }
 
 // the values of a gate: the rank trial or one of the gate difficulties

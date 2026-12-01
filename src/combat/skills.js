@@ -162,9 +162,8 @@ export function castSkill(game, id, dx, dz, power) {
         P.x = game.gates.cx;
         P.z = game.gates.cz;
       } else {
-        const lim = game.world.radius - 1.5, r = Math.sqrt(tx * tx + tz * tz);
-        if (r > lim) { tx *= lim / r; tz *= lim / r; }
-        game.world.resolve(tx, tz, P.radius);
+        const to = game.world.landTarget(P.x, P.z, tx, tz); // never into the sea
+        game.world.resolve(to.x, to.z, P.radius);
         P.x = game.world.rx;
         P.z = game.world.rz;
       }
@@ -330,9 +329,8 @@ export function castSkill(game, id, dx, dz, power) {
         P.x = game.gates.cx;
         P.z = game.gates.cz;
       } else {
-        const lim = game.world.radius - 1.5, r = Math.sqrt(tx * tx + tz * tz);
-        if (r > lim) { tx *= lim / r; tz *= lim / r; }
-        game.world.resolve(tx, tz, P.radius);
+        const to = game.world.landTarget(P.x, P.z, tx, tz); // never into the sea
+        game.world.resolve(to.x, to.z, P.radius);
         P.x = game.world.rx;
         P.z = game.world.rz;
       }

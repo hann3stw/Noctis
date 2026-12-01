@@ -1,6 +1,6 @@
 // The maps. The minimap (top right) shows the land around the hunter; a tap
 // on it (or M) opens the big map with the whole world. Both are 2D canvases
-// drawn by the same painter: zones as coloured rings, the fog over what was
+// drawn by the same painter: the islands (a picture of the map, made once), the fog over what was
 // never explored, and symbols for the camp, outposts, gates, chests, the
 // quest zone and the hunter. Inside an arena the minimap shows the arena with
 // the boss and its helpers.
@@ -16,6 +16,36 @@ const css = (n) => '#' + n.toString(16).padStart(6, '0');
 function shade(hex, k) {
   const f = (v) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))));
   return `rgb(${f(hex >> 16)},${f((hex >> 8) & 255)},${f(hex & 255)})`;
+}
+
+// The land as a picture, one pixel per map cell (made once per world): the sea, the islands in their zone's
+// colour (lighter on high ground), lakes and rivers, paths, cliffs and bridges.
+const terrainCache = new WeakMap();
+function terrainOf(game) {
+  const m = game.world.map;
+  let c = terrainCache.get(m);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = m.W; c.height = m.H;
+  const g = c.getContext('2d'), img = g.createImageData(m.W, m.H), d = img.data;
+  const zc = CONFIG.world.zones.map((z) => z.groundColors[0]);
+  const near = game.world.nearZone;
+  for (let k = 0; k < m.W * m.H; k++) {
+    let h;
+    switch (m.kind[k]) {
+      case 0: h = 0x14263c; break; // sea
+      case 2: case 3: h = 0x2e6290; break; // lake, river
+      case 4: h = 0x1e1a1c; break; // cliff
+      case 5: h = 0xb8a070; break; // path
+      case 6: h = 0x8a6236; break; // bridge
+      default: h = zc[Math.max(0, near[k])];
+    }
+    const f = m.kind[k] === 1 ? 0.8 + m.height[k] * 0.45 : 1;
+    d[k * 4] = Math.min(255, ((h >> 16) & 255) * f); d[k * 4 + 1] = Math.min(255, ((h >> 8) & 255) * f); d[k * 4 + 2] = Math.min(255, (h & 255) * f); d[k * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  terrainCache.set(m, c);
+  return c;
 }
 
 // ---- symbols --------------------------------------------------------------------
@@ -160,39 +190,36 @@ export const ICON = {
 function paintWorld(game, g, W, H, cx, cz, k, big, chests = true) {
   const hx = W / 2, hy = H / 2, S = Math.min(W, H);
   const X = (x) => hx + (x - cx) * k, Y = (z) => hy + (z - cz) * k;
-  const zones = CONFIG.world.zones, ox = X(0), oy = Y(0);
-  // zones from the outside in, each a soft ring
-  g.fillStyle = '#0b0814';
+  const zones = CONFIG.world.zones, ox = X(0), oy = Y(0), m = game.world.map;
+  // the sea, then the picture of the land (the part in view)
+  g.fillStyle = '#0e1d30';
   g.fillRect(0, 0, W, H);
-  for (let i = zones.length - 1; i >= 0; i--) {
-    const z = zones[i], c = z.groundColors[0];
-    const gr = g.createRadialGradient(ox, oy, Math.max(0, z.inner * k), ox, oy, z.outer * k);
-    gr.addColorStop(0, shade(c, -0.35));
-    gr.addColorStop(0.45, shade(c, 0.06));
-    gr.addColorStop(1, shade(c, -0.45));
-    g.fillStyle = gr;
-    g.beginPath(); g.arc(ox, oy, z.outer * k, 0, Math.PI * 2); g.fill();
+  {
+    const T = terrainOf(game), sx = (cx - hx / k - m.x0) / m.C, sz = (cz - hy / k - m.z0) / m.C, sw = W / k / m.C, sh = H / k / m.C;
+    const x0 = Math.max(0, sx), z0 = Math.max(0, sz), x1 = Math.min(m.W, sx + sw), z1 = Math.min(m.H, sz + sh);
+    if (x1 > x0 && z1 > z0) {
+      g.save();
+      g.imageSmoothingEnabled = true;
+      g.drawImage(T, x0, z0, x1 - x0, z1 - z0, ((x0 - sx) / sw) * W, ((z0 - sz) / sh) * H, ((x1 - x0) / sw) * W, ((z1 - z0) / sh) * H);
+      g.restore();
+    }
   }
-  // borders in the colour of the zone's gates
-  g.lineWidth = Math.max(1, S / (big ? 320 : 140));
-  for (const z of zones) {
-    g.strokeStyle = shade(z.gateColor, -0.2);
-    g.globalAlpha = 0.55;
-    g.beginPath(); g.arc(ox, oy, z.outer * k, 0, Math.PI * 2); g.stroke();
-  }
-  g.globalAlpha = 1;
   // what was never explored lies in the fog
   game.fog.draw(g, cx, cz, k, W, H);
 
   // the zone of today's quests
   const q = game.quests.list.find((x) => !x.done && (x.kind === 'kill' || x.kind === 'type'));
   if (q) {
-    const z = zones[q.zone], r = ((z.inner + z.outer) / 2) * k;
-    g.strokeStyle = 'rgba(255, 210, 74, 0.75)';
-    g.lineWidth = Math.max(1.5, S / (big ? 220 : 110));
-    g.setLineDash([S / 60, S / 80]);
-    g.beginPath(); g.arc(ox, oy, r, 0, Math.PI * 2); g.stroke();
-    g.setLineDash([]);
+    // a dashed ring around the quest's zone
+    const b = game.world.zoneBox[q.zone];
+    if (b && isFinite(b.x0)) {
+      const zx = X((b.x0 + b.x1) / 2), zy = Y((b.z0 + b.z1) / 2), r = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) * 0.42 * k;
+      g.strokeStyle = 'rgba(255, 210, 74, 0.75)';
+      g.lineWidth = Math.max(1.5, S / (big ? 220 : 110));
+      g.setLineDash([S / 60, S / 80]);
+      g.beginPath(); g.arc(zx, zy, r, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+    }
   }
 
   // chests that are ready, where the land is explored
@@ -217,29 +244,22 @@ function paintWorld(game, g, W, H, cx, cz, k, big, chests = true) {
   return { X, Y, k };
 }
 
-// zone names on the big map: on each ring up and to the left (the outposts
-// sit on the straight lines through the camp), on a dark plate, drawn last.
+// zone names on the big map: in the middle of every zone's land, on a dark plate, drawn last.
 // A plate only shows when it lies completely inside the map.
-function paintLabels(game, g, W, H, ox, oy, k) {
+function paintLabels(game, g, W, H, X, Y) {
   const zones = CONFIG.world.zones, dpr = Math.min(2, window.devicePixelRatio || 1);
-  const fs = Math.round(Math.max(9 * dpr, Math.min(13 * dpr, (zones[1].outer - zones[1].inner) * k * 0.3)));
+  const fs = Math.round(11 * dpr);
   g.font = `700 ${fs}px Cinzel, serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   zones.forEach((z, i) => {
-    if ((z.outer - z.inner) * k < fs * 1.5) return; // ring too thin
-    const r = ((z.inner + z.outer) / 2) * k;
+    const c = game.world.zoneCenter[i];
+    if (!c) return;
     const known = game.knownZones.has(i);
     const label = known ? t('zone.' + z.id) + ' · ' + z.rank : '? · ' + z.rank;
     const w = g.measureText(label).width + fs * 1.2, h = fs * 1.6;
-    const fits = (x, y) => x - w / 2 > 2 && x + w / 2 < W - 2 && y - h / 2 > 2 && y + h / 2 < H - 2;
-    // a little left of the top; outer rings move up to the top, where there is room
-    let x = 0, y = 0, ok = false;
-    for (const f of [0.62, 0.58, 0.54, 0.5]) {
-      x = ox + Math.cos(-Math.PI * f) * r; y = oy + Math.sin(-Math.PI * f) * r;
-      if ((ok = fits(x, y))) break;
-    }
-    if (!ok) return;
+    const x = X(c.x), y = Y(c.z);
+    if (!(x - w / 2 > 2 && x + w / 2 < W - 2 && y - h / 2 > 2 && y + h / 2 < H - 2)) return;
     g.fillStyle = 'rgba(8, 5, 16, 0.72)';
     g.beginPath();
     if (g.roundRect) g.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
@@ -488,14 +508,15 @@ class BigMap {
   }
 
   // ---- the view ------------------------------------------------------------------
-  // world radius the whole world needs, and the zoom limits (canvas pixels per unit)
+  // half the size of the map (the whole world fits), and the zoom limits (canvas pixels per unit)
   worldR() {
-    const zones = CONFIG.world.zones;
-    return zones[zones.length - 1].outer + 20;
+    const m = this.game.world.map;
+    return Math.max(m.x1 - m.x0, m.z1 - m.z0) / 2;
   }
 
   kMin() {
-    return (Math.min(this.W, this.H) / 2 / this.worldR()) * 0.95;
+    const m = this.game.world.map;
+    return Math.min(this.W / (m.x1 - m.x0), this.H / (m.z1 - m.z0)) * 0.95;
   }
 
   kMax() {
@@ -504,15 +525,25 @@ class BigMap {
 
   // preset views: 0 around the hunter, 1 the known world, 2 the whole world
   fit(mode) {
-    const game = this.game, P = game.player, zones = CONFIG.world.zones, v = this.v;
+    const game = this.game, P = game.player, v = this.v;
     this.size();
     const half = Math.min(this.W, this.H) / 2;
     if (mode === 0) { v.cx = P.x; v.cz = P.z; v.k = half / 200; }
     else {
-      let known = CONFIG.world.campRadius;
-      zones.forEach((z, i) => { if (game.knownZones.has(i)) known = Math.max(known, z.outer); });
-      const R = mode === 1 ? Math.min(this.worldR(), known + 120) : this.worldR();
-      v.cx = 0; v.cz = 0; v.k = half / R;
+      // 1: the uncovered islands, 2: the whole map
+      const m = game.world.map;
+      let x0 = m.x0, z0 = m.z0, x1 = m.x1, z1 = m.z1;
+      if (mode === 1) {
+        x0 = z0 = Infinity; x1 = z1 = -Infinity;
+        m.islands.forEach((s, i) => {
+          if (!game.fog.open.has(i)) return;
+          for (const zi of s.zones) { const b = game.world.zoneBox[zi]; x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); }
+        });
+        if (!isFinite(x0)) { x0 = z0 = -300; x1 = z1 = 300; }
+        x0 -= 150; z0 -= 150; x1 += 150; z1 += 150;
+      }
+      v.cx = (x0 + x1) / 2; v.cz = (z0 + z1) / 2;
+      v.k = Math.min(this.W / (x1 - x0), this.H / (z1 - z0));
     }
     this.clampView();
   }
@@ -520,9 +551,10 @@ class BigMap {
   clampView() {
     const v = this.v;
     v.k = Math.max(this.kMin(), Math.min(this.kMax(), v.k));
-    // the centre stays inside the world
-    const R = this.worldR(), d = Math.hypot(v.cx, v.cz);
-    if (d > R) { v.cx *= R / d; v.cz *= R / d; }
+    // the centre stays inside the map
+    const m = this.game.world.map;
+    v.cx = Math.max(m.x0, Math.min(m.x1, v.cx));
+    v.cz = Math.max(m.z0, Math.min(m.z1, v.cz));
   }
 
   // zoom by factor f, the world point under (px, py) stays under it
@@ -653,7 +685,8 @@ class BigMap {
     if (best) this.sel = { ...best.sel };
     else {
       const x = v.cx + (px - this.W / 2) / v.k, z = v.cz + (py - this.H / 2) / v.k;
-      if (Math.hypot(x, z) > this.worldR()) return; // outside the world
+      const m = this.game.world.map;
+      if (x < m.x0 || x > m.x1 || z < m.z0 || z > m.z1) return; // outside the map
       this.sel = { kind: 'spot', x, z };
     }
     play('ui');
@@ -736,7 +769,7 @@ class BigMap {
       extra = t('map.huntNote');
     } else {
       title = t('map.spot');
-      const zi = game.world.zoneIndexAt(Math.hypot(p.x, p.z));
+      const zi = game.world.zoneAtPos(p.x, p.z);
       sub = zi >= 0 && game.knownZones.has(zi) ? t('zone.' + CONFIG.world.zones[zi].id) : '';
       const m = W.m && W.m.kind === 'spot' ? W.m : null;
       marked = !!m && Math.hypot(m.x - p.x, m.z - p.z) < 8;
@@ -794,7 +827,7 @@ class BigMap {
         hits.push({ x, y, r: hr, sel: { kind: 'hunt' } });
       }
     }
-    paintLabels(game, g, W, H, X(0), Y(0), k);
+    paintLabels(game, g, W, H, X, Y);
     // the target
     const wp = game.waypoint.pos();
     if (wp && on(X(wp.x), Y(wp.z), -20)) ICON.mark(g, X(wp.x), Y(wp.z), Math.max(7, S / 40));

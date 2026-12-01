@@ -66,19 +66,11 @@ export function itemLevelPower(level) {
   return Math.pow(L.itemRank, p);
 }
 
-// Enemy level at distance r from the centre: rises from the inner to the
-// outer edge of the zone.
-export function levelAt(r) {
-  const zs = CONFIG.world.zones;
-  if (r < zs[0].inner) return 1;
-  for (const z of zs) {
-    if (r >= z.inner && r < z.outer) {
-      const span = z.levelTo - z.level + 1;
-      const f = (r - z.inner) / (z.outer - z.inner);
-      return z.level + Math.min(span - 1, Math.floor(f * span));
-    }
-  }
-  return zs[zs.length - 1].levelTo;
+// Enemy level in zone zi at depth f (0 where its island is entered .. 1 at its far end, see world/mapgen.js).
+export function levelIn(zi, f) {
+  const z = CONFIG.world.zones[zi] || CONFIG.world.zones[0];
+  const span = z.levelTo - z.level + 1;
+  return z.level + Math.min(span - 1, Math.max(0, Math.floor(f * span)));
 }
 
 // extra levels of elites, champions and bosses in zone zi

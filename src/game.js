@@ -15,7 +15,7 @@ import { usageTick } from './core/usage.js';
 import { Coop } from './net/coop.js';
 import { setMood, duckMusic, sting } from './core/music.js';
 import { CONFIG } from './config.js';
-import { rankOf, rankProgress, tierLevels, levelAt, enemyPower, migrateSave } from './core/levels.js';
+import { rankOf, rankProgress, tierLevels, enemyPower, migrateSave } from './core/levels.js';
 import { input, resetInput, clearEvents } from './input/input.js';
 import { initTouch } from './input/touch.js';
 import { FollowCamera } from './render/camera.js';
@@ -98,7 +98,10 @@ export class Game {
     const DL = CONFIG.difficulty;
     this.difficulty = save ? save.difficulty || DL.oldSaves : opts.difficulty || DL.default;
     if (!DL.levels[this.difficulty]) this.difficulty = DL.default;
-    this.discovered = new Set(save ? save.discovered || [] : []); // outposts captured (index in world.safes)
+    // worlds from before the islands (layout 3): the outposts and gates lie elsewhere now, so what is keyed by
+    // their places starts over (captured outposts, fortifications, the waypoint, the hunts); progress stays
+    this.mapMoved = !!save && save.layout !== 3;
+    this.discovered = new Set(save && !this.mapMoved ? save.discovered || [] : []); // outposts captured (index in world.safes)
     // zones the player has set foot in (the minimap only shows these)
     this.knownZones = new Set(save && save.knownZones ? save.knownZones : [0]);
     // gate modifiers chosen by the player (kept until changed)
@@ -195,7 +198,7 @@ export class Game {
     }
     this.barracks = new Barracks(this, save && save.barracks); // shadows stationed in the camp (Commander)
     this.duel = new Duel(this, save && save.duel); // the Duel Arena (Blade)
-    this.fort = new Fort(this, save && save.fort); // fortified outposts (Tank)
+    this.fort = new Fort(this, save && !this.mapMoved ? save.fort : null); // fortified outposts (Tank)
     this.ranger = new Ranger(this, save && save.companion); // the companion of the Ranger line (apart from the army) and traps
 
     // outposts taken in this world
@@ -204,21 +207,17 @@ export class Game {
       for (const si of this.discovered) this.knownZones.add(this.world.safes[si].zone);
       CONFIG.world.zones.forEach((z, i) => { if (this.defeatedGates.includes(z.id)) this.knownZones.add(i); });
     }
-    // the fog of the map (older worlds: the zones they know are uncovered)
+    // the fog of the map: whole islands (older worlds: the islands of the zones they know are uncovered)
     this.fog = new Fog(this, save ? save.fog || 'legacy' : null);
-    // Worlds from before the outposts were turned: the outposts stand somewhere
-    // else now, so the hunter starts at the respawn point and the land around
-    // the captured outposts is uncovered on the map.
-    if (save && save.layout !== 2) {
-      const sp = this.respawnSpot();
-      this.player.x = sp.x;
-      this.player.z = sp.z;
-      this.army.relocate(sp.x, sp.z);
-      for (const si of this.discovered) { const o = this.world.safes[si]; this.fog.revealAround(o.x, o.z, CONFIG.minimap.fogReveal); }
-      this.fog.completeZones();
+    // worlds from before the islands start in the camp
+    if (this.mapMoved) {
+      this.respawnIndex = 0;
+      this.player.x = 0;
+      this.player.z = 3;
+      this.army.relocate(0, 3);
     }
-    this.waypoint = new Waypoint(this, save && save.mark);
-    this.hunts = new Hunts(this, save && save.hunts);
+    this.waypoint = new Waypoint(this, save && !this.mapMoved ? save.mark : null);
+    this.hunts = new Hunts(this, save && !this.mapMoved ? save.hunts : null);
     this.player.recalc(); // (the trophies of the Hunt Board)
     this.refreshProgression(); // the class progression in force (A to M)
     if (!this.quests.list.length || this.quests.day < 0) this.quests.make();
@@ -330,7 +329,7 @@ export class Game {
       bestiary: this.bestiary.serialize(),
       fog: this.fog.serialize(),
       mark: this.waypoint.serialize(),
-      layout: 2,
+      layout: 3, // the island map (world/mapgen.js)
       gates: this.gates.serialize(),
       respawnIndex: this.respawnIndex,
       kills: this.kills,
@@ -818,7 +817,7 @@ export class Game {
     this.world.update(P.x, P.z, false);
     this.world.camp.update(dt);
 
-    const zi = this.gates.active >= 0 ? this.gates.list[this.gates.active].zone : this.world.zoneIndexAt(Math.sqrt(P.x * P.x + P.z * P.z));
+    const zi = this.gates.active >= 0 ? this.gates.list[this.gates.active].zone : this.world.zoneAtPos(P.x, P.z);
     this.curZone = Math.max(0, zi);
     if (zi >= 0 && !this.knownZones.has(zi)) this.knownZones.add(zi);
     if (zi >= 0) {
@@ -904,7 +903,7 @@ export class Game {
     // the chest opens
     for (let k = 0; k < C.chestItems; k++) {
       const a = (k / C.chestItems) * Math.PI * 2;
-      this.loot.drop(s.x + 0.5 + Math.cos(a) * 1.8, s.z - 3 + Math.sin(a) * 1.8, rollLoot(levelAt(Math.hypot(s.x, s.z)), P.luck + 0.8, P.known, C.chestMinRarity));
+      this.loot.drop(s.x + 0.5 + Math.cos(a) * 1.8, s.z - 3 + Math.sin(a) * 1.8, rollLoot(this.world.levelAt(s.x, s.z), P.luck + 0.8, P.known, C.chestMinRarity));
     }
     this.effects.burst(s.x, 1, s.z, 50, 0x8a4dff, 8, 0.26, 0.9);
     this.hud.banner(t('toast.outpostCaptured'), this.safeName(si));

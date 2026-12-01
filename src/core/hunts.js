@@ -103,14 +103,14 @@ export class Hunts {
   spawn() {
     const game = this.game, E = game.enemies, P = game.player, H = CONFIG.hunts;
     const zi = game.curZone;
-    if (zi < 0 || game.world.zoneIndexAt(Math.hypot(P.x, P.z)) !== zi) return false;
+    if (zi < 0 || game.world.zoneAtPos(P.x, P.z) !== zi) return false;
     const lo = H.dist[0] * H.dist[0], hi = H.dist[1] * H.dist[1];
     const pick = [];
     for (let k = 0; k < E.count; k++) {
       if (!E.alive[k] || E.arena[k] || E.kid[k] || E.tier[k] !== 0 || E.zone[k] !== zi) continue;
       const d = (E.x[k] - P.x) ** 2 + (E.z[k] - P.z) ** 2;
       if (d < lo || d > hi) continue;
-      if (game.world.zoneIndexAt(Math.hypot(E.x[k], E.z[k])) !== zi) continue;
+      if (game.world.zoneAtPos(E.x[k], E.z[k]) !== zi) continue;
       pick.push(k);
     }
     if (!pick.length) return false;

@@ -1,5 +1,6 @@
-// The world map (prototype): an archipelago made from the world seed instead of rings around the camp.
-//  - a chain of islands: the start island holds the camp and ranks E and D, every later island one rank
+// The world map: an archipelago made from the world seed.
+//  - a chain of islands: the start island holds the camp and ranks E and D, every later island one rank;
+//    later islands are bigger (the hunter is faster there)
 //  - between neighbouring islands: a bridge when the sea is narrow, a pair of portals when it is wide
 //  - on the land: height (noise), lakes, rivers, cliff lines (walls), paths from the camp to the outposts
 //    and the bridges, outposts, gate sites, places of interest and one landmark per island
@@ -11,26 +12,43 @@ export const MAP = {
   cell: 16, // world units per cell
   // islands in the order they are reached; zones = indices into CONFIG.world.zones
   islands: [
-    { zones: [0, 1], r: 1450 },
-    { zones: [2], r: 1000 },
-    { zones: [3], r: 1000 },
-    { zones: [4], r: 1030 },
-    { zones: [5], r: 1030 },
-    { zones: [6], r: 1000 },
-    { zones: [7], r: 1000 },
+    { zones: [0, 1], r: 820 },
+    { zones: [2], r: 720 },
+    { zones: [3], r: 770 },
+    { zones: [4], r: 810 },
+    { zones: [5], r: 860 },
+    { zones: [6], r: 900 },
+    { zones: [7], r: 950 },
+    { zones: [8], r: 990 },
+    { zones: [9], r: 1040 },
   ],
+  meadow: 0.45, // share of the start island's radius around the camp that is the first zone
   gap: [110, 330], // open sea between two neighbouring islands
   islets: [2, 4], // small islands around every big one (treasure, secrets)
   bridgeMax: 300, // a crossing longer than this is a pair of portals
   turn: [0.75, 1.9], // radians the chain turns from one island to the next
   campR: 20,
-  outposts: 4, gateSites: 6,
+  outposts: 4, gateSites: 8, // per zone
   poiSpacing: 150, // places of interest are at least this far apart
   lake: 0.24, cliff: 0.972, rivers: 2,
 };
 
 // land kinds of a cell
 export const SEA = 0, LAND = 1, LAKE = 2, RIVER = 3, CLIFF = 4, PATH = 5, BRIDGE = 6;
+// where one can walk (rivers have fords everywhere; the sea, lakes and cliffs block)
+export const WALKABLE = [false, true, false, true, false, true, true];
+
+// the maps made so far (a world is loaded again and again: menu, tests, co-op)
+const cache = new Map();
+export function mapFor(seed) {
+  let m = cache.get(seed);
+  if (!m) {
+    m = generateMap(seed);
+    cache.set(seed, m);
+    if (cache.size > 3) cache.delete(cache.keys().next().value);
+  }
+  return m;
+}
 
 // ---- noise -------------------------------------------------------------------------
 function valueNoise(seed) {
@@ -224,7 +242,7 @@ export function generateMap(seed, P = MAP) {
     if (s.zones.length === 1 || isletOf[k]) { zone[k] = s.zones[s.zones.length - 1]; continue; }
     const x = wx(k % W), z = wz((k / W) | 0);
     const d = Math.hypot(x - start.x, z - start.z) / start.r + (fbm(nZone, x / 300, z / 300) - 0.5) * 0.35;
-    zone[k] = d < 0.48 ? s.zones[0] : s.zones[1];
+    zone[k] = d < P.meadow ? s.zones[0] : s.zones[1];
   }
 
   // 4. crossings between neighbouring islands: walk the line between the centres from coast to coast
@@ -284,7 +302,9 @@ export function generateMap(seed, P = MAP) {
       const path = [];
       let k = best, guard = 0;
       const seen = new Set();
-      while (guard++ < 900) {
+      const level = (q) => height[q] - coast[q] * 0.35; // downhill and towards the coast
+      let pond = false;
+      while (guard++ < 500) {
         seen.add(k);
         path.push(k);
         const ix = k % W, iz = (k / W) | 0;
@@ -292,42 +312,68 @@ export function generateMap(seed, P = MAP) {
         for (const [o, p] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
           const q = (iz + p) * W + ix + o;
           if (q < 0 || q >= W * H || seen.has(q)) continue;
-          const h = height[q] - coast[q] * 0.35 + rng() * 0.02; // downhill and towards the coast
+          const h = level(q) + rng() * 0.004;
           if (h < nh) { nh = h; nk = q; }
         }
         if (nk < 0) break;
         if (kind[nk] === SEA || kind[nk] === LAKE) break;
+        if (nh > level(k) + 0.006) { pond = true; break; } // no way down: it ends in a small lake
         k = nk;
       }
-      for (const q of path) if (kind[q] === LAND || kind[q] === CLIFF) kind[q] = RIVER;
+      if (pond) {
+        const ix = k % W, iz = (k / W) | 0;
+        for (let p = -2; p <= 2; p++) for (let o = -2; o <= 2; o++) {
+          const q = (iz + p) * W + ix + o;
+          if (o * o + p * p <= 5 && q >= 0 && q < W * H && kind[q] === LAND && campDist(wx(ix + o), wz(iz + p)) > P.campR + 80) kind[q] = LAKE;
+        }
+      }
+      for (const q of path) if ((kind[q] === LAND || kind[q] === CLIFF) && campDist(wx(q % W), wz((q / W) | 0)) > P.campR + 80) kind[q] = RIVER;
       rivers.push(path);
     }
   }
 
   // 7. places: camp, outposts, gate sites, places of interest, landmarks (spread out on the land)
   const free = (k) => kind[k] === LAND;
-  const pick = (s, n, minD, minCoast, avoid = []) => {
+  // every slot draws from its own random stream: a rounding difference between two devices can move one
+  // place, but never shifts all the places after it (co-op and cloud saves need the same map everywhere)
+  const pick = (s, n, minD, minCoast, avoid, tag) => {
     const out = [];
-    for (let t = 0; t < 4000 && out.length < n; t++) {
-      const a = rng() * 6.28, d = Math.sqrt(rng()) * s.r;
-      const x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d;
-      const { ix, iz } = cellOf(x, z), k = iz * W + ix;
-      if (k < 0 || k >= W * H || island[k] !== s.i || isletOf[k] || !free(k) || coast[k] < minCoast) continue;
-      if (campDist(x, z) < P.campR + 60) continue;
-      if ([...out, ...avoid].some((o) => Math.hypot(o.x - x, o.z - z) < minD)) continue;
-      out.push({ x, z, zone: zone[k], island: s.i });
+    for (let slot = 0; slot < n; slot++) {
+      const r2 = mulberry32(hashSeed(seed, 9300 + tag * 37 + s.i, slot));
+      for (let t = 0; t < 600; t++) {
+        if (tryAt(s, r2, out, minD, minCoast, avoid)) break;
+      }
     }
     return out;
+  };
+  const tryAt = (s, r2, out, minD, minCoast, avoid) => {
+    {
+      const a = r2() * 6.28, d = Math.sqrt(r2()) * s.r;
+      const x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d;
+      const { ix, iz } = cellOf(x, z), k = iz * W + ix;
+      if (k < 0 || k >= W * H || island[k] !== s.i || isletOf[k] || !free(k) || coast[k] < minCoast) return false;
+      if (campDist(x, z) < P.campR + 60) return false;
+      if (out.some((o) => Math.hypot(o.x - x, o.z - z) < minD) || avoid.some((o) => Math.hypot(o.x - x, o.z - z) < minD)) return false;
+      out.push({ x, z, zone: zone[k], island: s.i });
+      return true;
+    }
   };
   const camp = { x: start.x, z: start.z, r: P.campR };
   const outposts = [], gates = [], pois = [], landmarks = [];
   for (const s of islands) {
-    const op = pick(s, P.outposts * s.zones.length, s.r * 0.55, 0.12, [camp]);
+    // outposts and gate sites per zone (the start island has two)
+    const op = [];
+    s.zones.forEach((zi, n) => {
+      const mine = pick(s, P.outposts * 3, s.r * (s.zones.length > 1 ? 0.3 : 0.45), 0.12, [camp, ...op], 1 + n * 10).filter((o) => o.zone === zi).slice(0, P.outposts);
+      op.push(...mine);
+    });
     outposts.push(...op);
-    gates.push(...pick(s, P.gateSites * s.zones.length, 150, 0.08, [camp, ...op]));
-    landmarks.push(...pick(s, 1, 0, 0.45, [camp]).map((l) => ({ ...l, kind: 'landmark' })));
+    const gs = [];
+    s.zones.forEach((zi, n) => gs.push(...pick(s, P.gateSites * 3, 110, 0.08, [camp, ...op, ...gs], 2 + n * 10).filter((o) => o.zone === zi).slice(0, P.gateSites)));
+    gates.push(...gs);
+    landmarks.push(...pick(s, 1, 0, 0.45, [camp], 3).map((l) => ({ ...l, kind: 'landmark' })));
   }
-  for (const s of islands) pois.push(...pick(s, Math.round((s.r * s.r * 3) / (P.poiSpacing * P.poiSpacing * 4)), P.poiSpacing, 0.05, [camp, ...outposts, ...gates, ...landmarks]));
+  for (const s of islands) pois.push(...pick(s, Math.round((s.r * s.r * 3) / (P.poiSpacing * P.poiSpacing * 4)), P.poiSpacing, 0.05, [camp, ...outposts, ...gates, ...landmarks], 4));
 
   // 8. paths: cheapest way over the land from the camp to every outpost and to every crossing (A*)
   const cost = (k) => {
@@ -383,5 +429,34 @@ export function generateMap(seed, P = MAP) {
     if (crossings[i]) road(entry.x, entry.z, crossings[i].ax, crossings[i].az, i);
   });
 
-  return { W, H, C, x0, z0, kind, island, zone, height, coast, isletOf, islets, islands, crossings, camp, outposts, gates, pois, landmarks, rivers, paths };
+  // 9. depth: how far (walking) a cell is from where its island is entered, 0..1 inside every zone (the
+  // enemies grow stronger the deeper one goes). Cells that cannot be reached get the middle.
+  const depth = new Float32Array(W * H).fill(-1);
+  {
+    const dist = new Float32Array(W * H).fill(Infinity), heap = new MinHeap();
+    islands.forEach((s) => { const c0 = cellOf(s.entry.x, s.entry.z), k = c0.iz * W + c0.ix; if (k >= 0 && k < W * H) { dist[k] = 0; heap.push(0, k); } });
+    while (heap.size) {
+      const k = heap.pop(), ix = k % W, iz = (k / W) | 0, dk = dist[k];
+      for (const [o, p, m] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [-1, -1, 1.41], [1, -1, 1.41], [-1, 1, 1.41]]) {
+        const nx = ix + o, nz = iz + p;
+        if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
+        const q = nz * W + nx;
+        if (!WALKABLE[kind[q]] || kind[q] === BRIDGE) continue; // a bridge is not part of an island
+        if (dk + m < dist[q]) { dist[q] = dk + m; heap.push(dk + m, q); }
+      }
+    }
+    const lo = new Float32Array(16).fill(Infinity), hi = new Float32Array(16).fill(0);
+    for (let k = 0; k < W * H; k++) if (zone[k] >= 0 && isFinite(dist[k])) { lo[zone[k]] = Math.min(lo[zone[k]], dist[k]); hi[zone[k]] = Math.max(hi[zone[k]], dist[k]); }
+    for (let k = 0; k < W * H; k++) {
+      if (zone[k] < 0) continue;
+      const z = zone[k];
+      depth[k] = isFinite(dist[k]) && hi[z] > lo[z] ? (dist[k] - lo[z]) / (hi[z] - lo[z]) : 0.5;
+    }
+  }
+
+  // land area of every zone (square units), for how many enemies and chests it gets
+  const area = new Float64Array(16);
+  for (let k = 0; k < W * H; k++) if (zone[k] >= 0 && WALKABLE[kind[k]]) area[zone[k]] += C * C;
+
+  return { seed, W, H, C, x0, z0, x1: x0 + W * C, z1: z0 + H * C, kind, island, zone, height, coast, depth, area, isletOf, islets, islands, crossings, camp, outposts, gates, pois, landmarks, rivers, paths };
 }

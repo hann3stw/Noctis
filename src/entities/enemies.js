@@ -8,7 +8,7 @@
 import { charMaterial } from '../render/atmosphere.js';
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { enemyPower, levelAt, rankHp } from '../core/levels.js';
+import { enemyPower, rankHp } from '../core/levels.js';
 import { gfx } from '../core/settings.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
 import { buildEnemyGeometry } from '../render/models/enemies.js';
@@ -191,14 +191,15 @@ export class Enemies {
     const NP = CONFIG.sim.maxPacks - world.gates.length;
     CONFIG.world.zones.forEach((zone, zi) => {
       const first = this.packCount;
-      const total = zone.packs + zone.champions;
+      // as many as the zone's land holds (packs and champions are given per million square units)
+      const land = world.map.area[zi] / 1e6;
+      const champions = Math.round(zone.champions * land), total = Math.round(zone.packs * land) + champions;
       let placed = 0, tries = 0;
       while (placed < total && tries++ < total * 60 && this.packCount < NP) {
-        // uniform by area inside the ring
-        const rIn = zone.inner + 14, rOut = zone.outer - 8;
-        const r = Math.sqrt(rIn * rIn + rng() * (rOut * rOut - rIn * rIn));
-        const a = rng() * Math.PI * 2;
-        const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+        // anywhere on the zone's walkable land, not too close to its edge
+        const { x: px, z: pz } = world.randomInZone(zi, rng);
+        const ck = world.cellIndex(px, pz);
+        if (ck < 0 || world.map.zone[ck] !== zi || world.blockedAt(px, pz) > 0.05) continue;
         if (world.nearGate(px, pz, 30) || world.nearSafe(px, pz, 30)) continue;
         let ok = true;
         for (let p = first; p < this.packCount; p++) {
@@ -209,7 +210,7 @@ export class Enemies {
         const p = this.newPack(px, pz);
         const typeId = zone.enemyTypes[(rng() * zone.enemyTypes.length) | 0];
         const split = E.types[typeId].trait === 'split';
-        if (placed < zone.champions) {
+        if (placed < champions) {
           // a champion with two escorts
           for (let k = 0; k < 3; k++) {
             const i = this.newEnemy(typeId, p, k === 0 ? 2 : 0, zi, rng);
@@ -377,7 +378,7 @@ export class Enemies {
       if (brutal) dmgM *= brutal.damage;
       xpM *= 1 + game.goals.modCount(game.gates.runMods) * CONFIG.modifiers.xp;
     } else {
-      lv = levelAt(Math.hypot(this.packX[p], this.packZ[p]));
+      lv = this.game.world.levelAt(this.packX[p], this.packZ[p]);
     }
     this.lvl[i] = lv;
     const pw = enemyPower(lv);
