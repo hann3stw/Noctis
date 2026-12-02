@@ -15,6 +15,7 @@ import { buildEnemyGeometry } from '../render/models/enemies.js';
 import { arenaCenter, gateDiff } from '../world/gates.js';
 import { fmt } from '../core/format.js';
 import { play } from '../core/sfx.js';
+import { makePlaces } from '../world/places.js';
 
 const BURN_TICK = 0.5; // seconds between two burn ticks
 export const ST_IDLE = 0, ST_CHASE = 1, ST_WINDUP = 2, ST_RETURN = 3, ST_CHARGE = 4;
@@ -241,6 +242,23 @@ export class Enemies {
         if (i >= 0) this.place(i);
       }
     });
+
+    // every islet cache is watched by a guardian: a champion and two escorts beside it (world/places.js; own
+    // random numbers, so the rest of the world stays as it was)
+    this.guards = {}; // islet index -> its enemies
+    const grng = mulberry32(hashSeed(this.game.seed, 909, 17));
+    for (const c of makePlaces(world, this.game.seed).list) {
+      if (c.kind !== 'cache') continue;
+      const k = world.cellIndex(c.x, c.z), zi = k < 0 ? -1 : world.map.zone[k];
+      if (zi < 0) continue;
+      const zone = CONFIG.world.zones[zi], p = this.newPack(c.x + 5, c.z + 3);
+      const typeId = zone.enemyTypes[(grng() * zone.enemyTypes.length) | 0], list = [];
+      for (let n = 0; n < 3; n++) {
+        const i = this.newEnemy(typeId, p, n === 0 ? 2 : 0, zi, grng);
+        if (i >= 0) { this.place(i); list.push(i); }
+      }
+      this.guards[c.islet] = list;
+    }
 
     // Reserved slots for the gate bosses (asleep until used). The stages and
     // the boss helpers of all normal gates share one pool (only one gate is

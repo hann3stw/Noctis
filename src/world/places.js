@@ -194,9 +194,17 @@ export class Places {
       const p = this.list[i];
       if (this.used.has(i) || Math.abs(P.x - p.x) > REACH || Math.abs(P.z - p.z) > REACH) continue;
       if (Math.hypot(P.x - p.x, P.z - p.z) > REACH) continue;
+      // a cache opens once its guardian and escorts are down (entities/enemies.js guards)
+      if (p.kind === 'cache' && this.guarded(p.islet)) { if (this.note <= 0) { this.note = 4; g.hud.toast(t('place.guarded')); } continue; }
       this.use(i);
       break;
     }
+  }
+
+  // an islet's guardian (or one of its escorts) still lives
+  guarded(j) {
+    const E = this.game.enemies, list = E.guards && E.guards[j];
+    return !!list && list.some((i) => E.alive[i]);
   }
 
   // the hunter found place i

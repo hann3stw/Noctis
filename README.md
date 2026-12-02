@@ -200,7 +200,8 @@ HTTPS (or localhost) for offline mode and installing.
   health for good), natural treasures (a herb, fruit or crystal of the island's
   rarity that raises one bonus for good) and lore stones. Every islet has a
   waystone pair to its island (sealed until the island's grade), a treasure
-  cache (items and a treasure one rarity higher) and a lore stone. All of it on
+  cache (items and a treasure one rarity higher) and a lore stone; the cache is
+  watched by a guardian (a champion and two escorts) and opens once they fall. All of it on
   the big map once the island is explored.
 - Skill icons (`ui/skillArt.js`): a white symbol on the colour of the skill's
   school (fire, frost, storm, arcane, hunt, war, blood, shadow, death, holy; the

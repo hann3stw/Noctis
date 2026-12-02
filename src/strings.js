@@ -834,6 +834,7 @@ const STRINGS = {
     'map.l.lore': 'Lore stone',
     'map.l.cache': 'Islet cache',
     'map.l.waystone': 'Waystone',
+    'place.guarded': 'A guardian watches over this cache. Defeat it and its escorts first',
     'place.shrine': 'a shrine of the old hunters',
     'place.blessing': 'Blessing: +{d} % damage, +{h} % health for good, and experience',
     'herb.hp.0': 'Red Lavender',
