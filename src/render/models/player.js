@@ -5,13 +5,14 @@ import * as THREE from 'three';
 import { baseOf } from '../../core/classes.js';
 import { RARITY_COLORS } from '../../core/items.js';
 import { batchTree } from './batch.js';
+import { boxGeo, coneGeo } from '../geo.js';
 
 function mat(color) {
   return new THREE.MeshLambertMaterial({ color, flatShading: true });
 }
 
 function mesh(w, h, d, material, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const m = new THREE.Mesh(boxGeo(w, h, d), material);
   m.position.set(x, y, z);
   return m;
 }
@@ -25,7 +26,7 @@ function box(g, material, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
 }
 
 function cone(g, material, r, h, x, y, z, rx = 0, rz = 0, sides = 5) {
-  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, sides), material);
+  const m = new THREE.Mesh(coneGeo(r, h, sides), material);
   m.position.set(x, y, z);
   m.rotation.set(rx, 0, rz);
   g.add(m);
