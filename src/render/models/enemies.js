@@ -3,7 +3,7 @@
 // builders (four-legged beasts, two-legged creatures, floating things) with
 // their own colours and parts. Eyes are red: the shadow version keeps only
 // the eyes glowing.
-import { box, cone, cyl, blob, merge } from '../geo.js';
+import { box, cone, cyl, blob, merge, isFine } from '../geo.js';
 
 const EYE = 0xff3040;
 
@@ -27,6 +27,20 @@ function quad(o) {
     for (const sz of [1, -1]) p.push(box(lw, legH + 0.05, lw * 1.1, dark, sx * lx, legH / 2, sz * lz));
   }
   if (o.tail !== false) p.push(box(0.14, 0.14, 0.6, dark, 0, by + 0.15, -len / 2 - 0.25, 0.6, 0, 0));
+  if (isFine()) {
+    // finer look: a round belly and chest, hooves, a row of bristles on the back, a mouth, nostrils
+    p.push(blob(0.5, fur, 0, by - h * 0.05, len * 0.12, w * 1.05, h * 1.55, len * 0.8));
+    p.push(blob(0.45, fur, 0, by + h * 0.05, -len * 0.22, w * 1.0, h * 1.45, len * 0.7));
+    p.push(blob(hs * 0.55, fur, 0, hy + hs * 0.05, hz - hs * 0.1, 1.05, 0.95, 1));
+    for (const sx of [1, -1]) for (const sz of [1, -1]) p.push(box(lw * 1.15, 0.08, lw * 1.25, 0x1a1410, sx * lx, 0.04, sz * lz + 0.02));
+    const nB = Math.max(5, Math.round(len * 6));
+    for (let i = 0; i < nB; i++) {
+      const z = len * 0.42 - (i / (nB - 1)) * len * 0.8, t = 1 - Math.abs(i / (nB - 1) - 0.4) * 1.3;
+      p.push(cone(0.07, 0.18 + 0.2 * Math.max(0, t), 4, dark, 0, by + h * 0.78, z, -0.5, 0, 0));
+    }
+    p.push(box(hs * 0.5, 0.03, 0.05, 0x1a0c0a, 0, hy - hs * 0.38, hz + hs * 0.9));
+    for (const s of [1, -1]) p.push(box(0.05, 0.05, 0.03, 0x1a0c0a, s * hs * 0.12, hy - hs * 0.12, hz + hs * 1.02));
+  }
   const top = hy + hs * 0.45;
   if (o.ears) {
     p.push(cone(0.1, 0.3, 3, dark, hs * 0.32, top, hz - 0.05));

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { baseOf } from '../../core/classes.js';
 import { RARITY_COLORS } from '../../core/items.js';
 import { batchTree } from './batch.js';
-import { boxGeo, coneGeo } from '../geo.js';
+import { boxGeo, coneGeo, isFine } from '../geo.js';
 
 function mat(color) {
   return new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -21,6 +21,15 @@ function mesh(w, h, d, material, x, y, z) {
 function box(g, material, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
   const m = mesh(w, h, d, material, x, y, z);
   m.rotation.set(rx, ry, rz);
+  g.add(m);
+  return m;
+}
+
+// a round part (finer look): a squashed sphere
+function ball(g, material, r, x, y, z, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), material);
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
   g.add(m);
   return m;
 }
@@ -751,6 +760,16 @@ export function createPlayerModel(appearance, cls = '') {
     add(0.52, 0.16, 0.48, mats.accent, 0, 1.62, -0.02);
   }
 
+  if (isFine()) {
+    // finer look: a rounder chest and back, a pouch and a knife at the belt, stitches down the front
+    ball(body, mats.clothes, 0.36, 0, 1.28, 0.02, 0.98, 0.55, 0.6);
+    add(0.16, 0.16, 0.1, mats.leather, 0.3, 0.78, 0.2);
+    add(0.12, 0.04, 0.11, mats.gold, 0.3, 0.86, 0.2);
+    add(0.05, 0.28, 0.05, mats.dark, -0.32, 0.7, 0.18, 0, 0, 0.2);
+    add(0.08, 0.06, 0.06, mats.gold, -0.3, 0.85, 0.18);
+    for (let i = 0; i < 4; i++) add(0.05, 0.015, 0.01, mats.accent, 0, 1.0 + i * 0.13, 0.215);
+  }
+
   const head = new THREE.Group();
   head.position.set(0, 1.88, 0);
   head.scale.set(1 / SX, 1 / SY, 1 / SX); // the head keeps its size on every build
@@ -758,6 +777,12 @@ export function createPlayerModel(appearance, cls = '') {
   const hair = buildHair(A.hairStyle, mats.hair);
   head.add(hair);
   buildFace(head, A.eyeShape, mats);
+  if (isFine()) {
+    // finer look: ears, a nose, a chin
+    for (const s of [1, -1]) ball(head, mats.skin, 0.07, s * 0.26, 0, 0, 0.5, 1, 0.8);
+    head.add(mesh(0.07, 0.1, 0.07, mats.skin, 0, -0.04, 0.27));
+    ball(head, mats.skin, 0.2, 0, -0.16, 0.06, 1.1, 0.55, 1);
+  }
   buildMark(head, A.mark, mats);
   head.add(buildFacialHair(A.facialHair, mats.hair, mats.stubble));
   // a halo floats above the head, everything else is worn on it
@@ -811,6 +836,13 @@ export function createPlayerModel(appearance, cls = '') {
       arm.add(mesh(0.22, 0.06, 0.24, mats.accent, 0, -0.58, 0));
     }
     arm.add(mesh(0.17, 0.14, 0.19, mats.skin, 0, -0.67, 0));
+    if (isFine()) {
+      // finer look: a fist with a thumb, a round shoulder, a seam at the elbow
+      ball(arm, mats.skin, 0.11, 0, -0.7, 0.02, 0.95, 0.9, 1.05);
+      ball(arm, mats.skin, 0.045, Math.sign(arm.position.x) * -0.07, -0.66, 0.08, 1, 1.4, 1);
+      if (O !== 3) ball(arm, mats.clothes, 0.125, 0, -0.06, 0, 1, 0.75, 1.05);
+      if (O !== 3) arm.add(mesh(0.215, 0.03, 0.235, mats.accent, 0, -0.32, 0));
+    }
   }
   if (O === 4) for (const arm of [armL, armR]) arm.add(mesh(0.26, 0.2, 0.28, mats.clothes, 0, -0.5, 0)); // wide sleeves
   // legs: trousers and boots
@@ -820,6 +852,12 @@ export function createPlayerModel(appearance, cls = '') {
     leg.add(mesh(0.28, 0.32, 0.32, mats.leather, 0, -0.64, 0.02));
     leg.add(mesh(0.3, 0.05, 0.34, mats.sole, 0, -0.78, 0.02));
     leg.add(mesh(0.3, 0.05, 0.34, mats.sole, 0, -0.5, 0.02)); // top of the boot
+    if (isFine()) {
+      ball(leg, mats.leather, 0.15, 0, -0.72, 0.13, 0.95, 0.55, 1); // the toe of the boot
+      leg.add(mesh(0.31, 0.08, 0.35, mats.leather, 0, -0.47, 0.02)); // a folded cuff
+      leg.add(mesh(0.2, 0.14, 0.04, mats.leather, 0, -0.3, 0.14)); // knee patch
+      leg.add(mesh(0.03, 0.2, 0.03, mats.gold, 0.15, -0.62, 0.05)); // a buckle strap
+    }
   }
 
   // ---- cape, scarf or mantle (swings on the back)
