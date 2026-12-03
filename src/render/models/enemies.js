@@ -44,6 +44,18 @@ function quad(o) {
       for (const sx of [1, -1]) p.push(box(0.08, hs * 0.5, hs * 0.6, dark, sx * hs * 0.5, hy - hs * 0.1, hz));
       p.push(box(0.2, 0.2, 0.2, dark, 0, by + 0.05, -len / 2 - 0.6));
       for (const sx of [1, -1]) p.push(box(hs * 0.22, 0.04, 0.05, 0x1a0c0a, sx * hs * 0.27, hy + hs * 0.3, hz + hs * 0.5, 0, 0, sx * -0.35)); // angry brows
+      // a mane of layered tufts along the neck and back
+      for (let i = 0; i < 7; i++) p.push(box(w * 0.5 - i * 0.02, 0.16 + (i % 2) * 0.08, 0.16, i % 2 ? fur : dark, 0, by + h * 0.55 + (i % 2) * 0.04, len * 0.45 - i * 0.16));
+      // lighter spots, a scar, muddy legs, inner ears, teeth, split hooves
+      const light = [[0.2, 0.1], [-0.15, -0.25], [0.1, -0.45]];
+      for (const [dz, dy] of light) for (const sx of [1, -1]) p.push(box(0.04, 0.12, 0.14, 0xa87a58, sx * (w / 2 + 0.035), by + dy * h, dz * len));
+      p.push(box(0.04, 0.03, 0.26, 0xd8a8a0, w / 2 + 0.04, by + h * 0.18, len * 0.05, 0.4, 0, 0));
+      for (const sx of [1, -1]) for (const sz of [1, -1]) {
+        p.push(box(lw * 1.12, 0.14, lw * 1.2, 0x5a4030, sx * lx, 0.16, sz * lz));
+        p.push(box(0.02, 0.08, lw * 1.3, 0x0a0806, sx * lx, 0.04, sz * lz + 0.02));
+      }
+      if (o.ears) for (const sx of [1, -1]) p.push(box(0.06, 0.14, 0.02, 0xd88a7a, sx * hs * 0.32, hy + hs * 0.5, hz));
+      for (let k = 0; k < 4; k++) p.push(box(0.04, 0.05, 0.03, 0xf0e8d0, -hs * 0.15 + k * hs * 0.1, hy - hs * 0.44, hz + hs * 0.88));
     }
     for (const sx of [1, -1]) for (const sz of [1, -1]) p.push(box(lw * 1.15, 0.08, lw * 1.25, 0x1a1410, sx * lx, 0.04, sz * lz + 0.02));
     const nB = Math.max(5, Math.round(len * 6));
