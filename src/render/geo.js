@@ -6,22 +6,27 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 // The finer look: the same shapes, but boxes with bevelled edges, rounder cones and cylinders, lumpy blobs and
 // a little shade at the foot of every part. Off = the plain blocks the game had.
-let FINE = false;
-export function setFine(on) {
+let FINE = false, ROUND = true;
+// round = false: the details are added but the blocks stay blocks (sharp edges, the old cones and blobs)
+export function setFine(on, round = true) {
   FINE = !!on;
+  ROUND = !!round;
 }
 export function isFine() {
   return FINE;
 }
+export function isRound() {
+  return FINE && ROUND;
+}
 
 // the geometry of the shapes (also used by models that build meshes themselves, render/models/player.js)
 export function boxGeo(w, h, d) {
-  if (!FINE) return new THREE.BoxGeometry(w, h, d);
+  if (!FINE || !ROUND) return new THREE.BoxGeometry(w, h, d);
   const r = Math.min(w, h, d) * 0.32;
   return r > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d);
 }
 export function coneGeo(r, h, seg) {
-  if (!FINE) return new THREE.ConeGeometry(r, h, seg);
+  if (!FINE || !ROUND) return new THREE.ConeGeometry(r, h, seg);
   if (r < 0.45) return new THREE.ConeGeometry(r, h, Math.min(12, Math.max(seg * 2, 6)));
   // big cones are foliage: a jagged rim of drooping tips and a ring of folds, like layers of needles or leaves
   const n = Math.min(16, Math.max(seg * 2, 10)) * 2, g = new THREE.ConeGeometry(r, h, n, 3, false), q = g.attributes.position;
@@ -34,7 +39,7 @@ export function coneGeo(r, h, seg) {
   return g;
 }
 export function cylGeo(rTop, rBottom, h, seg) {
-  if (!FINE) return new THREE.CylinderGeometry(rTop, rBottom, h, seg);
+  if (!FINE || !ROUND) return new THREE.CylinderGeometry(rTop, rBottom, h, seg);
   const g = new THREE.CylinderGeometry(rTop, rBottom, h, Math.min(14, Math.max(seg * 2, 8)), 4), q = g.attributes.position;
   // a slight bend and bark-like ridges
   for (let i = 0; i < q.count; i++) {
@@ -44,7 +49,7 @@ export function cylGeo(rTop, rBottom, h, seg) {
   return g;
 }
 function blobGeo(r, detail) {
-  if (!FINE) return new THREE.IcosahedronGeometry(r, detail);
+  if (!FINE || !ROUND) return new THREE.IcosahedronGeometry(r, detail);
   const g = new THREE.IcosahedronGeometry(r, detail + 1), q = g.attributes.position;
   // a little lumpy (the same at shared corners, so it stays closed)
   for (let i = 0; i < q.count; i++) {

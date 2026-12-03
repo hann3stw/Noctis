@@ -3,7 +3,7 @@
 // builders (four-legged beasts, two-legged creatures, floating things) with
 // their own colours and parts. Eyes are red: the shadow version keeps only
 // the eyes glowing.
-import { box, cone, cyl, blob, merge, isFine } from '../geo.js';
+import { box, cone, cyl, blob, merge, isFine, isRound } from '../geo.js';
 
 const EYE = 0xff3040;
 
@@ -29,9 +29,22 @@ function quad(o) {
   if (o.tail !== false) p.push(box(0.14, 0.14, 0.6, dark, 0, by + 0.15, -len / 2 - 0.25, 0.6, 0, 0));
   if (isFine()) {
     // finer look: a round belly and chest, hooves, a row of bristles on the back, a mouth, nostrils
-    p.push(blob(0.5, fur, 0, by - h * 0.05, len * 0.12, w * 1.05, h * 1.55, len * 0.8));
-    p.push(blob(0.45, fur, 0, by + h * 0.05, -len * 0.22, w * 1.0, h * 1.45, len * 0.7));
-    p.push(blob(hs * 0.55, fur, 0, hy + hs * 0.05, hz - hs * 0.1, 1.05, 0.95, 1));
+    if (isRound()) {
+      p.push(blob(0.5, fur, 0, by - h * 0.05, len * 0.12, w * 1.05, h * 1.55, len * 0.8));
+      p.push(blob(0.45, fur, 0, by + h * 0.05, -len * 0.22, w * 1.0, h * 1.45, len * 0.7));
+      p.push(blob(hs * 0.55, fur, 0, hy + hs * 0.05, hz - hs * 0.1, 1.05, 0.95, 1));
+    } else {
+      // detailed blocks: tufts of fur in two shades along the flanks, a shaggy chest, layered cheeks, a tail tuft
+      for (const sx of [1, -1]) for (let i = 0; i < 5; i++) {
+        const z = len * 0.4 - i * len * 0.2;
+        p.push(box(0.06, h * (0.45 + (i % 2) * 0.2), len * 0.16, i % 2 ? dark : fur, sx * (w / 2 + 0.03), by - h * 0.05 + (i % 2) * 0.05, z));
+      }
+      p.push(box(w * 0.9, h * 0.5, 0.12, dark, 0, by - h * 0.35, len / 2 + 0.03));
+      for (let i = 0; i < 3; i++) p.push(box(w * 0.22, 0.14, 0.08, fur, -w * 0.25 + i * w * 0.25, by - h * 0.6, len / 2 + 0.02));
+      for (const sx of [1, -1]) p.push(box(0.08, hs * 0.5, hs * 0.6, dark, sx * hs * 0.5, hy - hs * 0.1, hz));
+      p.push(box(0.2, 0.2, 0.2, dark, 0, by + 0.05, -len / 2 - 0.6));
+      for (const sx of [1, -1]) p.push(box(hs * 0.22, 0.04, 0.05, 0x1a0c0a, sx * hs * 0.27, hy + hs * 0.3, hz + hs * 0.5, 0, 0, sx * -0.35)); // angry brows
+    }
     for (const sx of [1, -1]) for (const sz of [1, -1]) p.push(box(lw * 1.15, 0.08, lw * 1.25, 0x1a1410, sx * lx, 0.04, sz * lz + 0.02));
     const nB = Math.max(5, Math.round(len * 6));
     for (let i = 0; i < nB; i++) {

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { baseOf } from '../../core/classes.js';
 import { RARITY_COLORS } from '../../core/items.js';
 import { batchTree } from './batch.js';
-import { boxGeo, coneGeo, isFine } from '../geo.js';
+import { boxGeo, coneGeo, isFine, isRound } from '../geo.js';
 
 function mat(color) {
   return new THREE.MeshLambertMaterial({ color, flatShading: true });
@@ -27,7 +27,8 @@ function box(g, material, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
 
 // a round part (finer look): a squashed sphere
 function ball(g, material, r, x, y, z, sx = 1, sy = 1, sz = 1) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), material);
+  // (with blocks: a block of the same size)
+  const m = new THREE.Mesh(isRound() ? new THREE.SphereGeometry(r, 10, 7) : new THREE.BoxGeometry(r * 1.7, r * 1.7, r * 1.7), material);
   m.position.set(x, y, z);
   m.scale.set(sx, sy, sz);
   g.add(m);
@@ -760,6 +761,17 @@ export function createPlayerModel(appearance, cls = '') {
     add(0.52, 0.16, 0.48, mats.accent, 0, 1.62, -0.02);
   }
 
+  if (isFine() && !isRound()) {
+    // detailed blocks: a layered tunic hem, a collar, shoulder straps, a quiver with arrows on the back
+    add(0.78, 0.06, 0.47, mats.accent, 0, 0.66, 0);
+    for (let i = 0; i < 6; i++) add(0.11, 0.1, 0.46, i % 2 ? mats.clothes : mats.accent, -0.3 + i * 0.12, 0.6, 0);
+    add(0.44, 0.08, 0.46, mats.accent, 0, 1.6, 0);
+    add(0.08, 0.86, 0.04, mats.leather, -0.12, 1.2, 0.225, 0, 0, -0.55);
+    add(0.08, 0.86, 0.04, mats.leather, -0.12, 1.2, -0.225, 0, 0, -0.55);
+    add(0.22, 0.62, 0.2, mats.leather, 0.16, 1.32, -0.33, 0, 0, -0.35);
+    add(0.24, 0.06, 0.22, mats.gold, 0.25, 1.6, -0.33, 0, 0, -0.35);
+    for (let i = 0; i < 4; i++) { add(0.03, 0.34, 0.03, mats.dark, 0.18 + i * 0.05, 1.72 + (i % 2) * 0.04, -0.33 + (i % 2 ? 0.04 : -0.04), 0, 0, -0.35); add(0.07, 0.08, 0.02, mats.accent, 0.24 + i * 0.05, 1.88 + (i % 2) * 0.04, -0.33 + (i % 2 ? 0.04 : -0.04), 0, 0, -0.35); }
+  }
   if (isFine()) {
     // finer look: a rounder chest and back, a pouch and a knife at the belt, stitches down the front
     ball(body, mats.clothes, 0.36, 0, 1.28, 0.02, 0.98, 0.55, 0.6);
@@ -777,6 +789,16 @@ export function createPlayerModel(appearance, cls = '') {
   const hair = buildHair(A.hairStyle, mats.hair);
   head.add(hair);
   buildFace(head, A.eyeShape, mats);
+  if (isFine() && !isRound()) {
+    // detailed blocks: brows, lids, a mouth, cheeks, a few loose strands of hair
+    for (const s of [1, -1]) {
+      head.add(mesh(0.13, 0.03, 0.03, mats.hair, s * 0.12, 0.1, 0.262));
+      head.add(mesh(0.1, 0.02, 0.02, mats.scar, s * 0.12, 0.055, 0.262));
+      head.add(mesh(0.07, 0.04, 0.02, mats.scar, s * 0.17, -0.09, 0.255));
+    }
+    head.add(mesh(0.12, 0.025, 0.02, mats.dark, 0, -0.14, 0.258));
+    for (let i = 0; i < 3; i++) head.add(mesh(0.06, 0.16, 0.04, mats.hair, -0.12 + i * 0.12, 0.17, 0.25, 0.2, 0, (i - 1) * 0.3));
+  }
   if (isFine()) {
     // finer look: ears, a nose, a chin
     for (const s of [1, -1]) ball(head, mats.skin, 0.07, s * 0.26, 0, 0, 0.5, 1, 0.8);
@@ -840,6 +862,8 @@ export function createPlayerModel(appearance, cls = '') {
       // finer look: a fist with a thumb, a round shoulder, a seam at the elbow
       ball(arm, mats.skin, 0.11, 0, -0.7, 0.02, 0.95, 0.9, 1.05);
       ball(arm, mats.skin, 0.045, Math.sign(arm.position.x) * -0.07, -0.66, 0.08, 1, 1.4, 1);
+      if (!isRound()) for (let f = 0; f < 4; f++) arm.add(mesh(0.04, 0.07, 0.05, mats.skin, -0.06 + f * 0.04, -0.79, 0.06)); // fingers
+      if (!isRound()) arm.add(mesh(0.2, 0.12, 0.22, mats.leather, 0, -0.55, 0)); // a glove cuff
       if (O !== 3) ball(arm, mats.clothes, 0.125, 0, -0.06, 0, 1, 0.75, 1.05);
       if (O !== 3) arm.add(mesh(0.215, 0.03, 0.235, mats.accent, 0, -0.32, 0));
     }
@@ -857,6 +881,7 @@ export function createPlayerModel(appearance, cls = '') {
       leg.add(mesh(0.31, 0.08, 0.35, mats.leather, 0, -0.47, 0.02)); // a folded cuff
       leg.add(mesh(0.2, 0.14, 0.04, mats.leather, 0, -0.3, 0.14)); // knee patch
       leg.add(mesh(0.03, 0.2, 0.03, mats.gold, 0.15, -0.62, 0.05)); // a buckle strap
+      if (!isRound()) for (let k = 0; k < 3; k++) leg.add(mesh(0.2, 0.02, 0.02, mats.sole, 0, -0.56 - k * 0.07, 0.18)); // laces
     }
   }
 
