@@ -22,7 +22,36 @@ function box(g, material, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
   const m = mesh(w, h, d, material, x, y, z);
   m.rotation.set(rx, ry, rz);
   g.add(m);
+  if (isFine() && !isRound()) trim(m, material, w, h, d);
   return m;
+}
+
+// Detailed blocks (render/geo.js) on the hunter, his clothes and armour: a bigger block gets a darker trim at its
+// foot, a lighter edge on top and two flat patches on its front and side, in shades of its own material.
+const SHADES = new Map();
+function shadeOf(material, k) {
+  if (!material || !material.isMeshLambertMaterial) return null; // glowing parts stay plain
+  const key = material.uuid + k;
+  let m = SHADES.get(key);
+  if (!m) { m = new THREE.MeshLambertMaterial({ color: material.color.clone().multiplyScalar(k), flatShading: true }); SHADES.set(key, m); }
+  return m;
+}
+function trim(m, material, w, h, d) {
+  if (Math.min(w, h, d) < 0.16 || Math.max(w, h, d) < 0.34) return;
+  const dark = shadeOf(material, 0.78), light = shadeOf(material, 1.16);
+  if (!dark) return;
+  // beside the block in its group (not inside it), turned like it, so the parts are merged with the rest (batch.js)
+  const put = (bw, bh, bd, mat2, x, y, z) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat2);
+    o.position.set(x, y, z).applyEuler(m.rotation).add(m.position);
+    o.rotation.copy(m.rotation);
+    m.parent.add(o);
+  };
+  const t = 0.02;
+  if (h >= 0.2) put(w + t, h * 0.1, d + t, dark, 0, -h * 0.45, 0);
+  put(w * 0.9, 0.012, d * 0.9, light, 0, h / 2 + 0.006, 0);
+  put(w * 0.26, h * 0.22, 0.01, w * h > 0.2 ? light : dark, w * 0.2, h * 0.1, d / 2 + 0.005);
+  put(0.01, h * 0.2, d * 0.3, dark, w / 2 + 0.005, -h * 0.12, -d * 0.15);
 }
 
 // a round part (finer look): a squashed sphere

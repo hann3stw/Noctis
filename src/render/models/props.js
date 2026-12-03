@@ -14,6 +14,14 @@ function tips(r, y, color, n = 8, rot = 0) {
   }
   return out;
 }
+// the foot of a crystal cluster: a few rock chunks and small shards of its colour
+function crystalFoot(color, rock = 0x5a5e6a) {
+  return [
+    ...[[0.4, 0.3], [-0.45, 0.25], [0.05, -0.45], [0.35, -0.3]].map(([x, z], i) => box(0.22 + i * 0.04, 0.14, 0.2, rock, x, 0.06, z, 0, i * 0.7, 0)),
+    cone(0.08, 0.4, 4, color, 0.55, 0.18, -0.1, 0, 0, -0.7), cone(0.07, 0.32, 4, color, -0.2, 0.15, 0.45, 0.7, 0, 0),
+  ];
+}
+
 // roots at the foot of a trunk and a few stubs of branches
 function roots(r, color) {
   const out = [];
@@ -34,6 +42,7 @@ function flower() {
     cyl(0.03, 0.03, 0.4, 3, 0x9ad07a, 0, 0.2, 0),
     blob(0.14, 0xffffff, 0, 0.46, 0, 1, 0.6, 1),
     blob(0.06, 0xffe9a0, 0, 0.52, 0),
+    ...more(() => [box(0.16, 0.02, 0.06, 0x7ac05a, 0.08, 0.12, 0, 0, 0, 0.4), box(0.14, 0.02, 0.06, 0x6ab04a, -0.07, 0.2, 0, 0, 0, -0.4)]),
   ]);
 }
 
@@ -197,6 +206,7 @@ function crystal() {
     cone(0.35, 2.2, 5, 0x80d8ff, 0, 1.1, 0),
     cone(0.25, 1.4, 5, 0xa0e8ff, 0.45, 0.6, 0.1, 0, 0, -0.4),
     cone(0.22, 1.2, 5, 0x60c0f0, -0.35, 0.5, -0.2, 0.3, 0, 0.4),
+    ...more(() => crystalFoot(0x80d8ff)),
   ]);
 }
 
@@ -248,6 +258,7 @@ function emberCrystal() {
     cone(0.32, 1.8, 5, 0xff5020, 0, 0.9, 0),
     cone(0.22, 1.1, 5, 0xff8030, 0.4, 0.5, 0.1, 0, 0, -0.4),
     cone(0.2, 1.0, 5, 0xe03a10, -0.32, 0.45, -0.2, 0.3, 0, 0.4),
+    ...more(() => crystalFoot(0xff8030, 0x3a2a24)),
   ]);
 }
 
@@ -258,6 +269,7 @@ function shardCrystal() {
     cone(0.28, 1.6, 5, 0xe0b0ff, 0.5, 0.7, 0.1, 0, 0, -0.45),
     cone(0.25, 1.3, 5, 0x9a60e0, -0.4, 0.6, -0.2, 0.35, 0, 0.45),
     cone(0.18, 0.9, 5, 0xffd0ff, 0.1, 0.4, 0.5, -0.6, 0, 0),
+    ...more(() => crystalFoot(0xe0b0ff)),
   ]);
 }
 
@@ -338,6 +350,7 @@ function voidCrystal() {
     cone(0.34, 2.0, 5, 0x8040e0, 0, 1.0, 0),
     cone(0.24, 1.3, 5, 0xb070ff, 0.42, 0.55, 0.1, 0, 0, -0.4),
     cone(0.22, 1.1, 5, 0x5a20b0, -0.34, 0.5, -0.2, 0.3, 0, 0.4),
+    ...more(() => crystalFoot(0xb070ff)),
   ]);
 }
 
@@ -412,13 +425,13 @@ export const FLOWER_COLORS = [0xff7fb0, 0xffd24a, 0xffffff, 0xb48cff, 0x7fd0ff];
 
 export function tentGeometry() {
   return merge([
-    cone(2.6, 3.0, 4, 0x4a3a6a, 0, 1.5, 0, 0, Math.PI / 4, 0),
-    cone(2.75, 0.5, 4, 0x2c2244, 0, 0.25, 0, 0, Math.PI / 4, 0),
+    cone(2.6, 3.0, 4, 0x6a5038, 0, 1.5, 0, 0, Math.PI / 4, 0), // leather
+    cone(2.75, 0.5, 4, 0x3a2a1c, 0, 0.25, 0, 0, Math.PI / 4, 0),
     box(0.9, 1.5, 0.1, 0x15101f, 0, 0.75, 1.72, -0.5, 0, 0),
     cyl(0.05, 0.05, 0.9, 4, 0x8a7a5a, 0, 3.3, 0),
-    box(0.5, 0.3, 0.03, 0x8a4dff, 0.27, 3.55, 0),
+    box(0.5, 0.3, 0.03, 0xe0bc5a, 0.27, 3.55, 0), // a gold pennant
     ...more(() => [...[0, 1, 2, 3].map((k) => box(0.08, 0.6, 0.08, 0x6a5a3a, Math.cos(k * 1.57 + 0.785) * 2.5, 0.3, Math.sin(k * 1.57 + 0.785) * 2.5)),
-      box(0.6, 0.5, 0.05, 0x6a4a8a, -0.9, 1.0, 1.25, -0.5, 0.45, 0), box(0.3, 0.3, 0.05, 0x3a2a5a, 0.95, 0.8, 1.3, -0.5, -0.45, 0)]),
+      box(0.6, 0.5, 0.05, 0x8a6a48, -0.9, 1.0, 1.25, -0.5, 0.45, 0), box(0.3, 0.3, 0.05, 0x4a3828, 0.95, 0.8, 1.3, -0.5, -0.45, 0)]),
   ]);
 }
 

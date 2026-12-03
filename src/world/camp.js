@@ -26,7 +26,7 @@ export function buildCamp(scene, world) {
   rim.position.y = 0.03;
   const inner = new THREE.Mesh(
     new THREE.RingGeometry(3.2, 3.6, 32),
-    new THREE.MeshBasicMaterial({ color: 0x8a4dff, transparent: true, opacity: 0.55 }),
+    new THREE.MeshBasicMaterial({ color: 0xe0bc5a, transparent: true, opacity: 0.55 }), // gold: the safe place
   );
   inner.rotation.x = -Math.PI / 2;
   inner.position.y = 0.04;

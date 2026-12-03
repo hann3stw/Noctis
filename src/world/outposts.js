@@ -5,7 +5,7 @@ import { flatMaterial } from '../render/geo.js';
 import { runeStoneGeometry, campfireGeometry, altarGeometry } from '../render/models/props.js';
 import { chestGeometry } from '../entities/loot.js';
 
-const FREE = new THREE.Color(0x8a4dff), HELD = new THREE.Color(0xff3040);
+const FREE = new THREE.Color(0xe0bc5a), HELD = new THREE.Color(0xff3040); // yours: gold
 
 const STONES = 8;
 

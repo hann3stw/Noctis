@@ -16,26 +16,29 @@ const FIT = 4; // world units across that must fit into the free part of the scr
 export class Preview {
   constructor() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x120c22);
-    this.scene.add(new THREE.HemisphereLight(0xd8d4ff, 0x2a2238, 1.5));
+    this.scene.background = new THREE.Color(0x0c1226); // navy, like the windows (styles/mmo.css)
+    this.scene.add(new THREE.HemisphereLight(0xe0e6ff, 0x222a40, 1.5));
     const key = new THREE.DirectionalLight(0xfff0d8, 2.2);
     key.position.set(3, 6, 5);
     this.scene.add(key);
     const fill = new THREE.DirectionalLight(0x9ab0ff, 0.7);
     fill.position.set(-5, 2, 4);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x8a4dff, 1.8);
+    const rim = new THREE.DirectionalLight(0xe0bc5a, 1.5); // a gold rim light
     rim.position.set(-4, 3, -5);
     this.scene.add(rim);
 
     // pedestal with two steps, a glowing ring and a soft shadow
-    const stone = new THREE.MeshLambertMaterial({ color: 0x2a2140 });
+    const stone = new THREE.MeshLambertMaterial({ color: 0x232c48 });
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.3, 48), stone);
     ped.position.y = -0.15;
     this.scene.add(ped);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.3, 0.2, 48), new THREE.MeshLambertMaterial({ color: 0x1c1530 }));
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.3, 0.2, 48), new THREE.MeshLambertMaterial({ color: 0x161c32 }));
     base.position.y = -0.4;
     this.scene.add(base);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.72, 1.72, 0.06, 48, 1, true), new THREE.MeshLambertMaterial({ color: 0xc9a24a, side: THREE.DoubleSide }));
+    band.position.y = -0.04;
+    this.scene.add(band);
     this.glow = new THREE.Mesh(
       new THREE.RingGeometry(1.3, 1.5, 64),
       new THREE.MeshBasicMaterial({ color: 0x8a4dff, transparent: true, opacity: 0.7 }),
