@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 // The finer look: the same shapes, but boxes with bevelled edges, rounder cones and cylinders, lumpy blobs and
 // a little shade at the foot of every part. Off = the plain blocks the game had.
-let FINE = false, ROUND = true;
+let FINE = true, ROUND = false; // the game's look: detailed blocks (setFine(false) = the plain blocks of before)
 // round = false: the details are added but the blocks stay blocks (sharp edges, the old cones and blobs)
 export function setFine(on, round = true) {
   FINE = !!on;
@@ -66,7 +66,8 @@ const _e = new THREE.Euler();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 
-function finish(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+// keep: the geometry has its own colours already (only the shade at the foot is laid over them)
+function finish(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, keep = false) {
   if (geo.index) geo = geo.toNonIndexed();
   _e.set(rx, ry, rz);
   _q.setFromEuler(_e);
@@ -74,6 +75,7 @@ function finish(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1,
   geo.applyMatrix4(_m);
   _c.setHex(color);
   const n = geo.attributes.position.count;
+  const own = keep && geo.attributes.color ? geo.attributes.color.array : null;
   const col = new Float32Array(n * 3);
   // finer look: the lower part of every piece a little darker (it reads as depth)
   let y0 = 0, y1 = 0;
@@ -81,16 +83,64 @@ function finish(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1,
   const pos = geo.attributes.position;
   for (let i = 0; i < n; i++) {
     const k = FINE && y1 > y0 ? 0.8 + 0.2 * (pos.getY(i) - y0) / (y1 - y0) : 1;
-    col[i * 3] = _c.r * k;
-    col[i * 3 + 1] = _c.g * k;
-    col[i * 3 + 2] = _c.b * k;
+    col[i * 3] = (own ? own[i * 3] : _c.r) * k;
+    col[i * 3 + 1] = (own ? own[i * 3 + 1] : _c.g) * k;
+    col[i * 3 + 2] = (own ? own[i * 3 + 2] : _c.b) * k;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
 }
 
 export function box(w, h, d, color, x, y, z, rx, ry, rz) {
+  if (FINE && !ROUND) return finish(detailBox(w, h, d, color), color, x, y, z, rx, ry, rz, 1, 1, 1, true);
   return finish(boxGeo(w, h, d), color, x, y, z, rx, ry, rz);
+}
+
+// Detailed blocks: a bigger block gets a darker trim at its foot, a lighter edge on top and a few flat patches
+// of a darker or lighter shade on its sides (fur, cloth, stone ...). The same block always looks the same
+// (the patches follow its size and colour), so a model is identical every time it is built.
+function detailBox(w, h, d, color) {
+  const parts = [colored(new THREE.BoxGeometry(w, h, d), color, 1)];
+  const big = Math.min(w, h, d) >= 0.16 && Math.max(w, h, d) >= 0.34;
+  if (big) {
+    const t = Math.min(0.03, Math.min(w, d) * 0.08);
+    // trim at the foot (a ring of four flat strips) and a light rim on top (one flat strip)
+    if (h >= 0.2) {
+      const th = h * 0.1, y = -h * 0.45;
+      parts.push(colored(quad(w + t, th, 0, y, d / 2 + t / 2, 0), color, 0.78), colored(quad(w + t, th, 0, y, -d / 2 - t / 2, Math.PI), color, 0.78));
+      parts.push(colored(quad(d + t, th, w / 2 + t / 2, y, 0, Math.PI / 2), color, 0.78), colored(quad(d + t, th, -w / 2 - t / 2, y, 0, -Math.PI / 2), color, 0.78));
+    }
+    parts.push(colored(new THREE.PlaneGeometry(w * 0.92, d * 0.92).rotateX(-Math.PI / 2).translate(0, h / 2 + 0.004, 0), color, 1.14));
+    // flat patches on the four sides
+    let seed = Math.floor((w * 997 + h * 613 + d * 389) * 1000 + color) >>> 0;
+    const rnd = () => ((seed = (Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x6d2b79f5) >>> 0) / 4294967296);
+    const n = Math.min(4, 2 + Math.floor((w + d) * h * 4));
+    for (let i = 0; i < n; i++) {
+      const side = i % 4, span = side < 2 ? w : d, pw = span * (0.18 + rnd() * 0.22), ph = h * (0.14 + rnd() * 0.22);
+      const u = (rnd() - 0.5) * (span - pw), v = (rnd() - 0.5) * (h * 0.7 - ph), k = rnd() < 0.5 ? 0.84 : 1.12;
+      const g = side === 0 ? quad(pw, ph, u, v, d / 2 + 0.005, 0) : side === 1 ? quad(pw, ph, u, v, -d / 2 - 0.005, Math.PI)
+        : side === 2 ? quad(pw, ph, w / 2 + 0.005, v, u, Math.PI / 2) : quad(pw, ph, -w / 2 - 0.005, v, u, -Math.PI / 2);
+      parts.push(colored(g, color, k));
+    }
+  }
+  const out = mergeGeometries(parts, false);
+  for (const q of parts) q.dispose();
+  return out;
+}
+
+// a flat rectangle (two triangles) facing +Z turned by ry, at (x, y, z)
+function quad(w, h, x, y, z, ry) {
+  return new THREE.PlaneGeometry(w, h).rotateY(ry).translate(x, y, z);
+}
+
+// a geometry with every vertex in one colour (k: lighter or darker)
+function colored(geo, color, k) {
+  if (geo.index) geo = geo.toNonIndexed();
+  _c.setHex(color);
+  const n = geo.attributes.position.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = Math.min(1, _c.r * k); col[i * 3 + 1] = Math.min(1, _c.g * k); col[i * 3 + 2] = Math.min(1, _c.b * k); }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
 }
 
 export function cone(r, h, seg, color, x, y, z, rx, ry, rz) {

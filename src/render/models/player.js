@@ -762,14 +762,15 @@ export function createPlayerModel(appearance, cls = '') {
   }
 
   if (isFine() && !isRound()) {
-    // detailed blocks: a layered tunic hem, a collar, shoulder straps, a quiver with arrows on the back
-    add(0.78, 0.06, 0.47, mats.accent, 0, 0.66, 0);
-    for (let i = 0; i < 6; i++) add(0.11, 0.1, 0.46, i % 2 ? mats.clothes : mats.accent, -0.3 + i * 0.12, 0.6, 0);
+    // detailed blocks: a layered hem, a collar, a strap across the chest, woven cloth, pouches, a bedroll
+    if (O !== 1 && O !== 4) { // a layered hem (the coat and the robe have their own)
+      add(0.78, 0.06, 0.47, mats.accent, 0, 0.66, 0);
+      for (let i = 0; i < 6; i++) add(0.11, 0.1, 0.46, i % 2 ? mats.clothes : mats.accent, -0.3 + i * 0.12, 0.6, 0);
+    }
     add(0.44, 0.08, 0.46, mats.accent, 0, 1.6, 0);
     add(0.08, 0.86, 0.04, mats.leather, -0.12, 1.2, 0.225, 0, 0, -0.55);
     add(0.08, 0.86, 0.04, mats.leather, -0.12, 1.2, -0.225, 0, 0, -0.55);
-    add(0.22, 0.62, 0.2, mats.leather, 0.16, 1.32, -0.33, 0, 0, -0.35);
-    add(0.24, 0.06, 0.22, mats.gold, 0.25, 1.6, -0.33, 0, 0, -0.35);
+    // (the Ranger's quiver comes with its class parts)
     // the cloth: darker and lighter patches like woven fabric, a stitched seam at the sides
     const cl2 = mat(shade(A.clothes, 0.82)), cl3 = mat(shade(A.clothes, 1.18));
     for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if ((r * 3 + c * 5) % 4 === 1) add(0.12, 0.12, 0.02, (r + c) % 2 ? cl2 : cl3, -0.27 + c * 0.18, 0.95 + r * 0.17, 0.215);
@@ -777,9 +778,10 @@ export function createPlayerModel(appearance, cls = '') {
     // a belt with three pouches, a horn and a rolled blanket at the back
     for (const [x, w] of [[-0.18, 0.12], [0.06, 0.1], [0.2, 0.08]]) { add(w, 0.13, 0.08, mats.leather, x, 0.74, 0.25); add(w, 0.03, 0.09, mats.sole, x, 0.8, 0.25); }
     add(0.08, 0.08, 0.18, mat(0xe8dcc0), -0.36, 0.78, 0.05, 0.4, 0, 0);
-    add(0.6, 0.16, 0.16, mat(0x8a4a2a), 0, 0.98, -0.3);
-    for (const x of [-0.2, 0.2]) add(0.03, 0.18, 0.18, mats.leather, x, 0.98, -0.3);
-    for (let i = 0; i < 4; i++) { add(0.03, 0.34, 0.03, mats.dark, 0.18 + i * 0.05, 1.72 + (i % 2) * 0.04, -0.33 + (i % 2 ? 0.04 : -0.04), 0, 0, -0.35); add(0.07, 0.08, 0.02, mats.accent, 0.24 + i * 0.05, 1.88 + (i % 2) * 0.04, -0.33 + (i % 2 ? 0.04 : -0.04), 0, 0, -0.35); }
+    if (![1, 2, 3, 5].includes(A.capeStyle)) { // (a cape hangs where the bedroll would be)
+      add(0.6, 0.16, 0.16, mat(0x8a4a2a), 0, 0.98, -0.3);
+      for (const x of [-0.2, 0.2]) add(0.03, 0.18, 0.18, mats.leather, x, 0.98, -0.3);
+    }
   }
   if (isFine()) {
     // finer look: a rounder chest and back, a pouch and a knife at the belt, stitches down the front
@@ -799,23 +801,19 @@ export function createPlayerModel(appearance, cls = '') {
   head.add(hair);
   buildFace(head, A.eyeShape, mats);
   if (isFine() && !isRound()) {
-    // detailed blocks: brows, lids, a mouth, cheeks, a few loose strands of hair
-    for (const s of [1, -1]) {
-      head.add(mesh(0.13, 0.03, 0.03, mats.hair, s * 0.12, 0.1, 0.262));
-      head.add(mesh(0.1, 0.02, 0.02, mats.scar, s * 0.12, 0.055, 0.262));
-      head.add(mesh(0.07, 0.04, 0.02, mats.scar, s * 0.17, -0.09, 0.255));
+    // detailed blocks, fitting every choice of the editor: lids over plain eyes, pupils with a highlight,
+    // cheeks (not under a mask), lighter skin on the forehead, layered locks where the hair is not shaved
+    const E = A.eyeShape, H = A.hairStyle;
+    if (E === 0 || E === 1 || E === 3) for (const s of [1, -1]) head.add(mesh(0.1, 0.02, 0.02, mats.scar, s * 0.12, 0.058, 0.262));
+    if (E === 0 || E === 1) for (const s of [1, -1]) { head.add(mesh(0.04, 0.04, 0.02, mats.dark, s * 0.11, 0.015, 0.275)); head.add(mesh(0.015, 0.015, 0.01, mats.eyes, s * 0.1, 0.03, 0.287)); }
+    if (A.accessory !== 5) for (const s of [1, -1]) head.add(mesh(0.07, 0.04, 0.02, mats.scar, s * 0.17, -0.09, 0.255));
+    head.add(mesh(0.3, 0.05, 0.01, mat(shade(A.skin, 1.08)), 0, 0.16, 0.253));
+    if (![4, 6, 10].includes(H)) {
+      for (const s of [1, -1]) for (let k = 0; k < 3; k++) head.add(mesh(0.05, 0.14 - k * 0.03, 0.12, mats.hair, s * 0.265, 0.12 - k * 0.07, -0.08 + k * 0.05));
+      for (let k = 0; k < 5; k++) head.add(mesh(0.1, 0.16 + (k % 2) * 0.06, 0.05, mats.hair, -0.2 + k * 0.1, -0.02, -0.265));
     }
-    head.add(mesh(0.12, 0.025, 0.02, mats.dark, 0, -0.14, 0.258));
-    // pupils with a highlight, stubble dots, a small scar, lighter skin on the forehead
-    for (const s of [1, -1]) { head.add(mesh(0.04, 0.04, 0.02, mats.dark, s * 0.11, 0.015, 0.275)); head.add(mesh(0.015, 0.015, 0.01, mat(0xffffff), s * 0.1, 0.03, 0.287)); }
-    for (let i = 0; i < 7; i++) head.add(mesh(0.025, 0.025, 0.01, mats.stubble, -0.15 + i * 0.05, -0.2 + (i % 2) * 0.03, 0.256));
-    head.add(mesh(0.03, 0.12, 0.01, mats.scar, -0.19, 0.0, 0.256, 0, 0, 0.3));
-    head.add(mesh(0.3, 0.06, 0.01, mat(shade(A.skin, 1.08)), 0, 0.14, 0.253));
-    // the hair: layered locks at the sides and the back
-    for (const s of [1, -1]) for (let k = 0; k < 3; k++) head.add(mesh(0.05, 0.14 - k * 0.03, 0.12, mats.hair, s * 0.265, 0.12 - k * 0.07, -0.08 + k * 0.05));
-    for (let k = 0; k < 5; k++) head.add(mesh(0.1, 0.16 + (k % 2) * 0.06, 0.05, mats.hair, -0.2 + k * 0.1, -0.02, -0.265));
   }
-  if (isFine()) {
+  if (isRound()) {
     // finer look: ears, a nose, a chin
     for (const s of [1, -1]) ball(head, mats.skin, 0.07, s * 0.26, 0, 0, 0.5, 1, 0.8);
     head.add(mesh(0.07, 0.1, 0.07, mats.skin, 0, -0.04, 0.27));

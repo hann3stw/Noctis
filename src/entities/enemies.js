@@ -12,6 +12,9 @@ import { enemyPower, rankHp } from '../core/levels.js';
 import { gfx } from '../core/settings.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
 import { buildEnemyGeometry } from '../render/models/enemies.js';
+import { isFine, setFine, isRound } from '../render/geo.js';
+
+const LOD2 = 26 * 26; // further than this from the hunter an enemy is drawn as its plain model (fewer triangles)
 import { arenaCenter, gateDiff } from '../world/gates.js';
 import { fmt } from '../core/format.js';
 import { play } from '../core/sfx.js';
@@ -113,18 +116,25 @@ export class Enemies {
     this.typeIndex = {};
     for (const id in CONFIG.enemies.types) {
       const def = CONFIG.enemies.types[id];
-      const mesh = new THREE.InstancedMesh(buildEnemyGeometry(id), charMaterial, MAX_VISIBLE);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VISIBLE * 3).fill(1), 3);
-      mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-      mesh.frustumCulled = false;
-      mesh.count = 0;
-      mesh.visible = false;
-      const a = mesh.instanceMatrix.array;
-      for (let i = 0; i < MAX_VISIBLE; i++) a[i * 16 + 15] = 1;
-      game.scene.add(mesh);
+      const make = (geo) => {
+        const mesh = new THREE.InstancedMesh(geo, charMaterial, MAX_VISIBLE);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VISIBLE * 3).fill(1), 3);
+        mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        mesh.count = 0;
+        mesh.visible = false;
+        const a = mesh.instanceMatrix.array;
+        for (let i = 0; i < MAX_VISIBLE; i++) a[i * 16 + 15] = 1;
+        game.scene.add(mesh);
+        return mesh;
+      };
+      const mesh = make(buildEnemyGeometry(id));
+      // far away: the plain model (render/geo.js), the same shape with fewer parts
+      let far = null;
+      if (isFine()) { const round = isRound(); setFine(false); far = make(buildEnemyGeometry(id)); setFine(true, round); }
       this.typeIndex[id] = this.types.length;
-      this.types.push({ id, def, mesh, n: 0, beh: BEHAVIOR[def.behavior] || 0, trait: def.trait || '', tipped: false });
+      this.types.push({ id, def, mesh, far, n: 0, nf: 0, beh: BEHAVIOR[def.behavior] || 0, trait: def.trait || '', tipped: false });
     }
 
     // coloured rings under elites, champions and bosses
@@ -800,7 +810,7 @@ export class Enemies {
   updateRemote(dt) {
     const game = this.game, gates = game.gates, gi = gates.active;
     this.clock += dt;
-    for (let t = 0; t < this.types.length; t++) this.types[t].n = 0;
+    for (let t = 0; t < this.types.length; t++) this.types[t].n = this.types[t].nf = 0;
     this.nMarks = 0;
     let nAct = 0;
     const slots = [this.arenaBoss[gi], ...this.arenaAdds[gi]];
@@ -835,6 +845,7 @@ export class Enemies {
       ty.mesh.count = ty.n;
       ty.mesh.visible = ty.n > 0;
       if (ty.n > 0) { ty.mesh.instanceMatrix.needsUpdate = true; ty.mesh.instanceColor.needsUpdate = true; }
+      if (ty.far) { ty.far.count = ty.nf; ty.far.visible = ty.nf > 0; if (ty.nf > 0) { ty.far.instanceMatrix.needsUpdate = true; ty.far.instanceColor.needsUpdate = true; } }
     }
     this.marks.count = this.nMarks;
     this.marks.instanceMatrix.needsUpdate = true;
@@ -855,7 +866,7 @@ export class Enemies {
     const respawnD2 = S.respawnMinPlayerDist * S.respawnMinPlayerDist;
     let nAct = 0;
     this.clock += dt;
-    for (let t = 0; t < this.types.length; t++) this.types[t].n = 0;
+    for (let t = 0; t < this.types.length; t++) this.types[t].n = this.types[t].nf = 0;
     this.nMarks = 0;
 
     // Far enemies (dead ones waiting to respawn, alive ones out of reach) are
@@ -1132,6 +1143,7 @@ export class Enemies {
         ty.mesh.instanceMatrix.needsUpdate = true;
         ty.mesh.instanceColor.needsUpdate = true;
       }
+      if (ty.far) { ty.far.count = ty.nf; ty.far.visible = ty.nf > 0; if (ty.nf > 0) { ty.far.instanceMatrix.needsUpdate = true; ty.far.instanceColor.needsUpdate = true; } }
     }
     this.marks.count = this.nMarks;
     this.marks.instanceMatrix.needsUpdate = true;
@@ -1153,10 +1165,12 @@ export class Enemies {
   // tint: 0 normal, 1 hit flash, 2 attack telegraph, 3 dying, 4 charging,
   // 5 rallied, 6 exhausted boss
   draw(i, scale, tint) {
-    const ty = this.types[this.type[i]];
-    if (ty.n >= MAX_VISIBLE) return;
-    const n = ty.n++;
-    const a = ty.mesh.instanceMatrix.array, c = ty.mesh.instanceColor.array;
+    const ty = this.types[this.type[i]], P = this.game.player;
+    const far = ty.far && (this.x[i] - P.x) ** 2 + (this.z[i] - P.z) ** 2 > LOD2;
+    const mesh = far ? ty.far : ty.mesh;
+    if ((far ? ty.nf : ty.n) >= MAX_VISIBLE) return;
+    const n = far ? ty.nf++ : ty.n++;
+    const a = mesh.instanceMatrix.array, c = mesh.instanceColor.array;
     const s = this.scale[i] * scale;
     const yaw = this.yaw[i];
     const sin = Math.sin(yaw), cos = Math.cos(yaw);

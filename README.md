@@ -203,6 +203,16 @@ HTTPS (or localhost) for offline mode and installing.
   cache (items and a treasure one rarity higher) and a lore stone; the cache is
   watched by a guardian (a champion and two escorts) and opens once they fall. All of it on
   the big map once the island is explored.
+- Detailed blocks (`render/geo.js`, on by default; `setFine(false)` = the plain
+  blocks of before): every bigger block gets a darker trim at its foot, a light
+  top and flat patches in a darker or lighter shade; the models add their own
+  details on top (the hunter: lids, pupils, cheeks, layered hair where it is not
+  shaved, fingers, cuffs, studs, a woven tunic, pouches, a horn, a bedroll when
+  no cape hangs there, laces and toe plates; beasts: fur tufts, a mane, spots,
+  muddy legs, teeth; bipeds: brows, teeth, fists, belts; trees: needle tips and
+  roots; rocks: moss and pebbles; the camp props). Everything follows the
+  choices of the skin editor. Enemies further than 26 m and decoration chunks
+  further than 28 m are drawn with the plain models (fewer triangles).
 - Skill icons (`ui/skillArt.js`): a white symbol on the colour of the skill's
   school (fire, frost, storm, arcane, hunt, war, blood, shadow, death, holy; the
   Spell Forge's spells by their first element), the rim in the colour of its

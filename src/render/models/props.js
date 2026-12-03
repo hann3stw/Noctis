@@ -1,6 +1,25 @@
 // World decoration models. Each type is one merged geometry that is drawn with
 // InstancedMesh per chunk.
-import { box, cone, cyl, blob, merge } from '../geo.js';
+import { box, cone, cyl, blob, merge, isFine, isRound } from '../geo.js';
+
+// detailed blocks (render/geo.js): the extra parts of a model, nothing in the plain look
+const more = (f) => (isFine() && !isRound() ? f() : []);
+// tips around the rim of a foliage layer: small cones pointing out and down, a lighter and a darker shade
+function tips(r, y, color, n = 8, rot = 0) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = rot + (i / n) * Math.PI * 2, k = i % 2 ? 0.86 : 1.12;
+    const c = ((Math.min(255, ((color >> 16) & 255) * k) << 16) | (Math.min(255, ((color >> 8) & 255) * k) << 8) | Math.min(255, (color & 255) * k)) >>> 0;
+    out.push(cone(r * 0.22, r * 0.5, 3, c, Math.cos(a) * r * 0.92, y, Math.sin(a) * r * 0.92, Math.sin(a) * 1.9, 0, -Math.cos(a) * 1.9));
+  }
+  return out;
+}
+// roots at the foot of a trunk and a few stubs of branches
+function roots(r, color) {
+  const out = [];
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; out.push(box(0.12, 0.12, r * 2.2, color, Math.cos(a) * r * 1.1, 0.05, Math.sin(a) * r * 1.1, 0, -a + Math.PI / 2, 0)); }
+  return out;
+}
 
 function grass() {
   return merge([
@@ -23,6 +42,8 @@ function bush() {
     blob(0.7, 0x3f8a3a, 0, 0.5, 0, 1, 0.8, 1),
     blob(0.5, 0x4c9c44, 0.55, 0.4, 0.2, 1, 0.8, 1),
     blob(0.45, 0x357a33, -0.45, 0.35, -0.25, 1, 0.8, 1),
+    ...more(() => [...[[0.3, 0.9, 0.4], [-0.3, 0.75, 0.45], [0.7, 0.6, 0.45], [-0.5, 0.55, 0.1], [0.1, 1.0, -0.3]].map(([x, y, z]) => box(0.1, 0.1, 0.1, 0xd83a3a, x, y, z)),
+      ...[[0.5, 0.95, 0], [-0.2, 1.05, 0.1], [0.2, 0.8, -0.5]].map(([x, y, z]) => box(0.22, 0.08, 0.22, 0x5aac4c, x, y, z, 0, x * 3, 0))]),
   ]);
 }
 
@@ -30,6 +51,9 @@ function rock() {
   return merge([
     blob(1, 0x7d8490, 0, 0.45, 0, 1, 0.7, 0.9),
     blob(0.55, 0x6a707c, 0.8, 0.25, 0.3, 1, 0.7, 1),
+    ...more(() => [box(0.9, 0.12, 0.7, 0x5a8a3a, -0.1, 0.92, 0, 0, 0.4, 0), box(0.4, 0.1, 0.35, 0x6a9a44, 0.2, 0.99, 0.1, 0, 0.9, 0),
+      box(0.04, 0.4, 0.04, 0x3a3e46, 0.3, 0.55, 0.78, 0, 0, 0.5), box(0.04, 0.3, 0.04, 0x3a3e46, -0.5, 0.5, 0.72, 0, 0, -0.4),
+      ...[[1.3, 0.3], [-0.9, -0.8], [0.4, -1.0], [-1.2, 0.6]].map(([x, z], i) => box(0.18 + i * 0.03, 0.12, 0.2, 0x767c88, x, 0.06, z, 0, i, 0))]),
   ]);
 }
 
@@ -39,6 +63,8 @@ function tree() {
     cone(1.5, 1.9, 6, 0x2f7a3a, 0, 2.2, 0),
     cone(1.15, 1.6, 6, 0x3a8c44, 0, 3.2, 0),
     cone(0.75, 1.2, 6, 0x48a04e, 0, 4.1, 0),
+    ...more(() => [...roots(0.3, 0x5b4030), ...tips(1.5, 1.4, 0x2f7a3a, 9), ...tips(1.15, 2.5, 0x3a8c44, 8, 0.3), ...tips(0.75, 3.6, 0x48a04e, 6, 0.6),
+      box(0.1, 0.4, 0.1, 0x5b4030, 0.28, 1.2, 0, 0, 0, -0.9), box(0.3, 0.06, 0.04, 0x3a2818, 0, 0.9, 0.3)]),
   ]);
 }
 
@@ -50,6 +76,7 @@ function pine() {
     cone(0.85, 1.6, 6, 0x24683a, 0, 3.0, 0),
     cone(0.6, 1.4, 6, 0x2a7442, 0, 3.9, 0),
     cone(0.35, 1.0, 6, 0x30804a, 0, 4.7, 0),
+    ...more(() => [...roots(0.24, 0x4a3426), ...tips(1.1, 1.25, 0x1e5a32, 9), ...tips(0.85, 2.3, 0x24683a, 8, 0.35), ...tips(0.6, 3.3, 0x2a7442, 7, 0.7), ...tips(0.35, 4.3, 0x30804a, 5)]),
   ]);
 }
 
@@ -96,6 +123,8 @@ function deadTree() {
     box(0.12, 1.1, 0.12, 0x4a4038, 0.4, 2.2, 0, 0, 0, -0.8),
     box(0.1, 0.9, 0.1, 0x4a4038, -0.35, 2.6, 0.1, 0.3, 0, 0.9),
     box(0.08, 0.7, 0.08, 0x4a4038, 0.1, 2.8, -0.35, -0.8, 0, 0),
+    ...more(() => [...roots(0.28, 0x4a4038), box(0.05, 0.4, 0.05, 0x4a4038, 0.75, 2.75, 0, 0, 0, -0.2), box(0.05, 0.35, 0.05, 0x4a4038, -0.7, 3.0, 0.1, 0, 0, 0.3),
+      box(0.14, 0.2, 0.05, 0x2a221c, 0, 1.4, 0.26), box(0.3, 0.06, 0.04, 0x3a3028, 0, 0.6, 0.27)]),
   ]);
 }
 
@@ -159,6 +188,7 @@ function snowPine() {
     cone(0.7, 0.5, 6, 0xf0f6fc, 0, 3.3, 0),
     cone(0.5, 1.3, 6, 0x34644e, 0, 3.8, 0),
     cone(0.36, 0.5, 6, 0xffffff, 0, 4.3, 0),
+    ...more(() => [...roots(0.24, 0x4a3a30), ...tips(1.15, 1.15, 0x2a5040, 9), ...tips(0.85, 2.2, 0x2e5a48, 8, 0.35), ...tips(0.5, 3.2, 0x34644e, 6, 0.7)]),
   ]);
 }
 
@@ -387,6 +417,8 @@ export function tentGeometry() {
     box(0.9, 1.5, 0.1, 0x15101f, 0, 0.75, 1.72, -0.5, 0, 0),
     cyl(0.05, 0.05, 0.9, 4, 0x8a7a5a, 0, 3.3, 0),
     box(0.5, 0.3, 0.03, 0x8a4dff, 0.27, 3.55, 0),
+    ...more(() => [...[0, 1, 2, 3].map((k) => box(0.08, 0.6, 0.08, 0x6a5a3a, Math.cos(k * 1.57 + 0.785) * 2.5, 0.3, Math.sin(k * 1.57 + 0.785) * 2.5)),
+      box(0.6, 0.5, 0.05, 0x6a4a8a, -0.9, 1.0, 1.25, -0.5, 0.45, 0), box(0.3, 0.3, 0.05, 0x3a2a5a, 0.95, 0.8, 1.3, -0.5, -0.45, 0)]),
   ]);
 }
 
@@ -407,6 +439,8 @@ export function campfireGeometry() {
     const a = (i / 3) * Math.PI;
     parts.push(cyl(0.12, 0.12, 1.5, 5, 0x4a3324, 0, 0.25, 0, Math.PI / 2, a, 0));
   }
+  parts.push(...more(() => [box(0.8, 0.1, 0.8, 0x2a2420, 0, 0.05, 0), ...[0, 1, 2, 3, 4].map((k) => box(0.12, 0.1, 0.12, 0xff8a2a, Math.cos(k * 1.26) * 0.35, 0.14, Math.sin(k * 1.26) * 0.35)),
+    box(0.06, 1.2, 0.06, 0x4a3324, 1.5, 0.6, 0), box(0.06, 1.2, 0.06, 0x4a3324, -1.5, 0.6, 0), box(3.0, 0.06, 0.06, 0x4a3324, 0, 1.18, 0), box(0.35, 0.4, 0.35, 0x2a2a30, 0, 0.85, 0)]));
   return merge(parts);
 }
 
@@ -416,6 +450,8 @@ export function crateGeometry() {
     box(1.16, 0.14, 1.16, 0x4a3522, 0, 0.2, 0),
     box(1.16, 0.14, 1.16, 0x4a3522, 0, 0.9, 0),
     box(0.8, 0.8, 0.8, 0x7a5a3a, 0.9, 0.4, 0.5, 0, 0.5, 0),
+    ...more(() => [box(0.08, 1.12, 1.12, 0x4a3522, 0, 0.55, 0, 0, 0, 0.785), ...[[-0.5, 0.2], [0.5, 0.2], [-0.5, 0.9], [0.5, 0.9]].map(([x, y]) => box(0.06, 0.06, 0.02, 0x8a8a90, x, y, 0.59)),
+      box(0.5, 0.35, 0.4, 0xc8b080, -0.2, 1.28, 0.1, 0, 0.3, 0), box(0.52, 0.06, 0.42, 0x8a6a3a, -0.2, 1.3, 0.1, 0, 0.3, 0)]),
   ]);
 }
 

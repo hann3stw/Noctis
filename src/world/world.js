@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { gfx } from '../core/settings.js';
 import { mulberry32, hashSeed } from '../core/rng.js';
-import { flatMaterial } from '../render/geo.js';
+import { flatMaterial, isFine, isRound, setFine } from '../render/geo.js';
+
+const DECOR_LOD = 28; // chunks whose middle is further than this from the hunter show the plain models
 import { DECOR, FLOWER_COLORS } from '../render/models/props.js';
 import { bakeFootShade, windMaterial, surfaceMaterial } from '../render/atmosphere.js';
 import { buildCamp } from './camp.js';
@@ -502,11 +504,21 @@ export class World {
         budget--;
       }
     }
+    this.lodDecor(px, pz);
     // unload far chunks
     const U = R + cs * 1.5;
     for (const ch of this.chunks.values()) {
       const dx = (ch.cx + 0.5) * cs - px, dz = (ch.cz + 0.5) * cs - pz;
       if (dx * dx + dz * dz > U * U) this.unloadChunk(ch);
+    }
+  }
+
+  // near chunks show the detailed models, far ones the plain ones (checked when the hunter enters a chunk)
+  lodDecor(px, pz) {
+    const cs = CONFIG.world.chunkSize, L2 = DECOR_LOD * DECOR_LOD;
+    for (const ch of this.chunks.values()) {
+      const dx = (ch.cx + 0.5) * cs - px, dz = (ch.cz + 0.5) * cs - pz, near = dx * dx + dz * dz <= L2;
+      for (let i = 0; i < ch.meshes.length; i++) { const d = this.decor[ch.types[i]], g = near ? d.geo : d.far; if (ch.meshes[i].geometry !== g) ch.meshes[i].geometry = g; }
     }
   }
 
@@ -517,6 +529,9 @@ export class World {
     if (!d.geo) {
       d.geo = d.def.build();
       if (!d.def.glow) bakeFootShade(d.geo); // darker towards the foot (looks like ambient occlusion)
+      // far away: the plain model of the same shape (render/geo.js), fewer triangles
+      d.far = d.geo;
+      if (isFine()) { const round = isRound(); setFine(false); d.far = d.def.build(); setFine(true, round); if (!d.def.glow) bakeFootShade(d.far); d.far.computeBoundingBox(); }
       d.geo.computeBoundingBox();
       // plants sway in the wind (one material per type: the sway is scaled to its height)
       const base = d.def.glow ? glowMaterial : flatMaterial;

@@ -35,8 +35,8 @@ function quad(o) {
       p.push(blob(hs * 0.55, fur, 0, hy + hs * 0.05, hz - hs * 0.1, 1.05, 0.95, 1));
     } else {
       // detailed blocks: tufts of fur in two shades along the flanks, a shaggy chest, layered cheeks, a tail tuft
-      for (const sx of [1, -1]) for (let i = 0; i < 5; i++) {
-        const z = len * 0.4 - i * len * 0.2;
+      for (const sx of [1, -1]) for (let i = 0; i < 3; i++) {
+        const z = len * 0.33 - i * len * 0.33;
         p.push(box(0.06, h * (0.45 + (i % 2) * 0.2), len * 0.16, i % 2 ? dark : fur, sx * (w / 2 + 0.03), by - h * 0.05 + (i % 2) * 0.05, z));
       }
       p.push(box(w * 0.9, h * 0.5, 0.12, dark, 0, by - h * 0.35, len / 2 + 0.03));
@@ -45,14 +45,13 @@ function quad(o) {
       p.push(box(0.2, 0.2, 0.2, dark, 0, by + 0.05, -len / 2 - 0.6));
       for (const sx of [1, -1]) p.push(box(hs * 0.22, 0.04, 0.05, 0x1a0c0a, sx * hs * 0.27, hy + hs * 0.3, hz + hs * 0.5, 0, 0, sx * -0.35)); // angry brows
       // a mane of layered tufts along the neck and back
-      for (let i = 0; i < 7; i++) p.push(box(w * 0.5 - i * 0.02, 0.16 + (i % 2) * 0.08, 0.16, i % 2 ? fur : dark, 0, by + h * 0.55 + (i % 2) * 0.04, len * 0.45 - i * 0.16));
+      for (let i = 0; i < 5; i++) p.push(box(w * 0.5 - i * 0.03, 0.16 + (i % 2) * 0.08, 0.2, i % 2 ? fur : dark, 0, by + h * 0.55 + (i % 2) * 0.04, len * 0.45 - i * 0.22));
       // lighter spots, a scar, muddy legs, inner ears, teeth, split hooves
-      const light = [[0.2, 0.1], [-0.15, -0.25], [0.1, -0.45]];
+      const light = [[0.2, 0.1], [-0.25, -0.3]];
       for (const [dz, dy] of light) for (const sx of [1, -1]) p.push(box(0.04, 0.12, 0.14, 0xa87a58, sx * (w / 2 + 0.035), by + dy * h, dz * len));
       p.push(box(0.04, 0.03, 0.26, 0xd8a8a0, w / 2 + 0.04, by + h * 0.18, len * 0.05, 0.4, 0, 0));
       for (const sx of [1, -1]) for (const sz of [1, -1]) {
-        p.push(box(lw * 1.12, 0.14, lw * 1.2, 0x5a4030, sx * lx, 0.16, sz * lz));
-        p.push(box(0.02, 0.08, lw * 1.3, 0x0a0806, sx * lx, 0.04, sz * lz + 0.02));
+        p.push(box(lw * 1.12, 0.14, lw * 1.2, 0x5a4030, sx * lx, 0.16, sz * lz)); // mud
       }
       if (o.ears) for (const sx of [1, -1]) p.push(box(0.06, 0.14, 0.02, 0xd88a7a, sx * hs * 0.32, hy + hs * 0.5, hz));
       for (let k = 0; k < 4; k++) p.push(box(0.04, 0.05, 0.03, 0xf0e8d0, -hs * 0.15 + k * hs * 0.1, hy - hs * 0.44, hz + hs * 0.88));
@@ -61,7 +60,7 @@ function quad(o) {
     const nB = Math.max(5, Math.round(len * 6));
     for (let i = 0; i < nB; i++) {
       const z = len * 0.42 - (i / (nB - 1)) * len * 0.8, t = 1 - Math.abs(i / (nB - 1) - 0.4) * 1.3;
-      p.push(cone(0.07, 0.18 + 0.2 * Math.max(0, t), 4, dark, 0, by + h * 0.78, z, -0.5, 0, 0));
+      p.push(cone(0.07, 0.18 + 0.2 * Math.max(0, t), 3, dark, 0, by + h * 0.78, z, -0.5, 0, 0));
     }
     p.push(box(hs * 0.5, 0.03, 0.05, 0x1a0c0a, 0, hy - hs * 0.38, hz + hs * 0.9));
     for (const s of [1, -1]) p.push(box(0.05, 0.05, 0.03, 0x1a0c0a, s * hs * 0.12, hy - hs * 0.12, hz + hs * 1.02));
@@ -163,6 +162,22 @@ function biped(o) {
   } else if (o.weapon === 'sword') {
     p.push(box(0.1, 1.5, 0.22, o.weaponColor || 0xb0b8c8, hx, hy2 + 0.1, 0.55, Math.PI / 2.4, 0, 0));
   }
+  if (isFine() && !isRound()) {
+    // detailed blocks: brows, a mouth with teeth, fists and feet, a belt with a loincloth, knee pads, wrist wraps
+    const fz = hz + hs * 0.51;
+    for (const sx of [1, -1]) {
+      p.push(box(hs * 0.26, hs * 0.06, 0.04, 0x140a08, sx * hs * 0.22, hy + hs * 0.18, fz, 0, 0, sx * -0.3));
+      p.push(box(th * 1.15, th * 0.9, th * 1.2, skin, sx * (w / 2 + th / 2), legH + h - arm - th * 0.3, 0.07)); // fist
+      p.push(box(th * 1.2, th * 0.35, th * 1.25, dark, sx * (w / 2 + th / 2), legH + h - arm * 0.72, 0.05)); // wrist wrap
+      p.push(box(w * 0.36, 0.12, w * 0.55, dark, sx * w * 0.24, 0.06, 0.08)); // foot
+      p.push(box(w * 0.34, legH * 0.22, 0.05, skin, sx * w * 0.24, legH * 0.55, w * 0.19)); // knee pad
+    }
+    p.push(box(hs * 0.5, hs * 0.1, 0.04, 0x1a0806, 0, hy - hs * 0.22, fz));
+    for (let k = 0; k < 4; k++) p.push(box(hs * 0.07, hs * 0.08, 0.03, 0xe8e0c8, -hs * 0.15 + k * hs * 0.1, hy - hs * 0.2, fz + 0.01));
+    p.push(box(w * 1.04, 0.1, w * 0.64, dark, 0, legH + 0.06, 0));
+    p.push(box(w * 0.36, legH * 0.5, 0.05, dark, 0, legH - legH * 0.2, w * 0.31));
+    p.push(box(0.1, 0.08, 0.06, 0xc9a24a, 0, legH + 0.06, w * 0.33));
+  }
   return p;
 }
 
@@ -179,6 +194,12 @@ function plant(o) {
     cone(0.18, 0.5, 3, o.leaf, 0, 0.3, -0.35, 1.0, 0, 0),
     cone(0.06, 0.3, 3, o.leaf, 0.25, 1.4, 0, 0, 0, -0.7),
     cone(0.06, 0.3, 3, o.leaf, -0.25, 1.4, 0, 0, 0, 0.7),
+    ...(isFine() && !isRound() ? [
+      // detailed blocks: teeth around the mouth, thorns on the stem, veins on the leaves, roots
+      ...[0, 1, 2, 3, 4].map((k) => box(0.05, 0.08, 0.04, 0xf0e8d0, -0.14 + k * 0.07, 1.08, 0.44)),
+      ...[0, 1, 2].map((k) => cone(0.04, 0.16, 3, o.leaf, (k - 1) * 0.12, 0.25 + k * 0.22, 0.17, 1.4, 0, 0)),
+      ...[0, 1, 2, 3].map((k) => box(0.08, 0.06, 0.3, o.stem, Math.cos(k * 1.57) * 0.25, 0.03, Math.sin(k * 1.57) * 0.25, 0, k * 1.57, 0)),
+    ] : []),
   ];
 }
 
@@ -193,6 +214,14 @@ function mushroom(o) {
     box(0.12, 0.09, 0.05, EYE, -0.13, 0.75, 0.32),
     box(0.1, 0.5, 0.1, o.stem, 0.3, 0.25, 0.2, 0, 0, -0.5),
     box(0.1, 0.5, 0.1, o.stem, -0.3, 0.25, 0.2, 0, 0, 0.5),
+    ...(isFine() && !isRound() ? [
+      // detailed blocks: gills under the cap, a ring on the stem, a frown, little feet
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => box(0.04, 0.06, 0.6, o.stem, 0, 0.97, 0, 0, k * 0.39, 0)),
+      cyl(0.36, 0.36, 0.08, 8, o.spots, 0, 0.92, 0),
+      box(0.18, 0.04, 0.04, 0x1a0806, 0, 0.6, 0.35),
+      box(0.16, 0.08, 0.26, o.stem, 0.18, 0.04, 0.2),
+      box(0.16, 0.08, 0.26, o.stem, -0.18, 0.04, 0.2),
+    ] : []),
   ];
 }
 
@@ -205,6 +234,12 @@ function wisp(o) {
     cone(0.14, 0.6, 4, o.spike, 0, 0.6, 0, Math.PI, 0, 0),
     box(0.12, 0.09, 0.05, EYE, 0.15, 1.4, 0.45),
     box(0.12, 0.09, 0.05, EYE, -0.15, 1.4, 0.45),
+    ...(isFine() && !isRound() ? [
+      // detailed blocks: a ring of shards around it, a jagged mouth, a trail below
+      ...[0, 1, 2, 3, 4, 5].map((k) => box(0.08, 0.2, 0.08, o.spike, Math.cos(k * 1.05) * 0.62, 1.3 + (k % 2) * 0.12, Math.sin(k * 1.05) * 0.62, 0.4, k, 0.3)),
+      ...[0, 1, 2].map((k) => cone(0.05, 0.12, 3, 0x0a0410, -0.12 + k * 0.12, 1.15, 0.47, Math.PI, 0, 0)),
+      ...[0, 1, 2].map((k) => box(0.12 - k * 0.03, 0.12 - k * 0.03, 0.12 - k * 0.03, o.body, (k - 1) * 0.08, 0.55 - k * 0.18, -0.1 * k)),
+    ] : []),
   ];
 }
 
